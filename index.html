@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Notenbuch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notenbuch">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0F6B3A">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--gruen:#0F6B3A;--gruen2:#e7f2ec;--rosa:#FADCE5;--grau:#F2F2F2;--vor:#E3F1D3;--rand:#d6dbd8;--text:#1f2a24;
+  font-family:"Segoe UI",-apple-system,system-ui,Arial,sans-serif;font-size:14px;color:var(--text)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#fafbfa;display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+header{background:var(--gruen);color:#fff;display:flex;align-items:center;gap:12px;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top))}
+header img{height:34px;width:auto;background:#fff;border-radius:6px;padding:2px}
+header .titel{font-size:18px;font-weight:600;letter-spacing:.3px}
+header select{font:inherit;font-size:15px;padding:5px 8px;border-radius:6px;border:0;max-width:340px}
+#status{margin-left:auto;font-size:12.5px;opacity:.95;text-align:right}
+#status.warn{color:#ffd58a;font-weight:600}
+.leiste{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:#fff;border-bottom:1px solid var(--rand)}
+.leiste .trenn{width:1px;height:24px;background:var(--rand);margin:0 4px}
+button{font:inherit;border:1px solid #c5cec9;background:#fff;color:var(--text);border-radius:7px;padding:6px 11px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#eef5f0}
+button:disabled{opacity:.4;cursor:default}
+button.haupt{background:var(--gruen);color:#fff;border-color:var(--gruen)}
+button.haupt:hover{background:#0c5a31}
+button.gefahr{color:#a40000;border-color:#e0b4b4}
+button.an{background:#ffe9b0;border-color:#e0b860}
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#wrap{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+.ansicht{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:5px 10px;background:#f6f8f7;border-bottom:1px solid var(--rand);font-size:13px}
+.ansicht .lab{color:#567;margin-right:2px}
+.ansicht button{padding:3px 10px;border-radius:14px;font-size:13px}
+.ansicht button.an{background:var(--gruen);color:#fff;border-color:var(--gruen)}
+.ansicht .trenn{width:1px;height:20px;background:var(--rand);margin:0 4px}
+.ansicht .hinw{color:#8a4b00;margin-left:6px}
+.willkommen{max-width:720px;margin:40px auto;padding:24px 28px;background:#fff;border:1px solid var(--rand);border-radius:12px;line-height:1.5}
+.willkommen h1{color:var(--gruen);margin-top:0}
+.willkommen .knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+table.nb{border-collapse:separate;border-spacing:0;font-size:13px;background:#fff}
+table.nb th,table.nb td{border-right:1px solid var(--rand);border-bottom:1px solid var(--rand);padding:0;text-align:center;white-space:nowrap}
+table.nb thead{position:sticky;top:0;z-index:3}
+table.nb thead th{background:#fff;padding:4px 6px;font-weight:600;vertical-align:middle}
+.st{position:sticky;left:0;z-index:2;background:#fff}
+.st2{left:36px}
+thead .st{z-index:4}
+.nr{width:36px;min-width:36px;color:#888}
+td.name{text-align:left;min-width:190px;max-width:240px;overflow:hidden}
+td.name button{border:0;background:none;padding:5px 8px;text-align:left;width:100%;border-radius:0;overflow:hidden;text-overflow:ellipsis}
+td.name button:hover{background:var(--gruen2);text-decoration:underline}
+td.name small{color:#888;margin-left:4px}
+th.kat,th.erg{cursor:pointer}
+th.kat .tog{display:inline-block;width:18px;color:#355}
+th.kat .plus{display:inline-block;margin-left:6px;padding:0 7px;border-radius:5px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.15);font-weight:700}
+th.kat .plus:hover{background:#fff}
+th.kat small,th.erg small{font-weight:400;color:#456;margin-left:4px}
+th.sp{cursor:pointer;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+th.sp:hover{text-decoration:underline}
+th.sub{font-weight:400!important;font-size:11px;color:#666}
+th.sub.null{color:#b00}
+td.z{position:relative}
+input.ni,input.zi{width:48px;border:0;text-align:center;font:inherit;padding:6px 2px;background:transparent;color:inherit;border-radius:0}
+input.ni.pk{width:56px;padding-bottom:12px}
+input.bi{width:220px;border:0;font:inherit;padding:6px;background:transparent}
+input:focus{outline:2px solid var(--gruen);outline-offset:-2px;background:#fffbe6}
+td.err{background:#f6c4c4}
+td.n4{background:#fff3c4}
+td.n56{background:#f8d2d2}
+td.calc{background:var(--grau);padding:0 6px;min-width:48px}
+td.vor{background:var(--vor);font-weight:600;min-width:48px}
+td.zeug input{font-weight:700;color:var(--gruen)}
+td.zeug.abw input{color:#8a4b00}
+td.gesperrt{background:#f4f4f4}
+td.gesperrt input{color:#555}
+.pn{font-size:11px;font-weight:700;color:#0F6B3A;position:absolute;bottom:1px;left:0;right:0;pointer-events:none}
+.km{position:absolute;top:0;right:0;width:0;height:0;border-top:8px solid #e08a00;border-left:8px solid transparent;pointer-events:none}
+tr.fuss td{background:#f7f9f8;font-weight:600}
+td.klick{cursor:pointer}
+td.klick:hover{text-decoration:underline}
+tbody tr:hover td.name{background:#f3f8f5}
+input.mk{width:18px;height:18px;margin:0 0 0 8px;vertical-align:middle;accent-color:#7b4fa0;cursor:pointer;flex:none}
+td.name .nz{display:flex;align-items:center}
+tr.merk td.nr,tr.merk td.name,tr.merk td.z:not(.err):not(.n4):not(.n56):not(.gesperrt),tr.merk td.bem{background:#efe3f7}
+tbody tr.merk:hover td.name{background:#e6d6f2}
+.mb{font-size:10.5px;background:#7b4fa0;color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;white-space:nowrap}
+body.verborgen tr:not(.zeigen) td.z input,body.verborgen tr:not(.zeigen) td.calc,body.verborgen tr:not(.zeigen) td.vor,body.verborgen tr:not(.zeigen) .pn,body.verborgen tr:not(.zeigen) input.bi{color:transparent!important;text-shadow:none}
+body.verborgen tr:not(.zeigen) td.z,body.verborgen tr:not(.zeigen) td.calc,body.verborgen tr:not(.zeigen) td.vor{background:#e9ecea!important}
+body.verborgen tr:not(.zeigen) .km{display:none}
+body.verborgen tr.zeigen td{box-shadow:inset 0 2px 0 #0F6B3A,inset 0 -2px 0 #0F6B3A}
+body.verborgen tr.zeigen td.name{background:#fff7d6}
+#verbHinweis{display:none;background:#fff4dc;color:#7a4700;padding:5px 12px;font-size:13px;border-bottom:1px solid #f0d9a0}
+body.verborgen #verbHinweis{display:block}
+/* Dialoge */
+.overlay{position:fixed;inset:0;background:rgba(20,30,25,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:30px 10px}
+.hidden{display:none!important}
+.box{background:#fff;border-radius:12px;min-width:320px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:18px 20px}
+.box.breit{max-width:900px}
+.box h2{margin:0 0 12px;color:var(--gruen);font-size:19px}
+.box h3{margin:16px 0 6px;font-size:15px;color:#2d4a3a}
+.box .knoepfe{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.box .knoepfe .links{margin-right:auto}
+.feld{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center}
+.feld label{color:#444}
+.feld input,.feld select,.feld textarea,.box textarea{font:inherit;padding:6px 8px;border:1px solid #c5cec9;border-radius:6px;width:100%}
+.hinweis{font-size:12.5px;color:#555;background:#f5f8f6;border-left:3px solid var(--gruen);padding:6px 10px;margin:10px 0;line-height:1.45}
+.warnung{font-size:13px;color:#7a4700;background:#fff4dc;border-left:3px solid #e0a100;padding:6px 10px;margin:10px 0}
+table.liste{border-collapse:collapse;width:100%;font-size:13px}
+table.liste td,table.liste th{border-bottom:1px solid #e3e7e5;padding:4px 6px;text-align:left}
+table.liste input{font:inherit;padding:4px 6px;border:1px solid #d0d7d3;border-radius:5px;width:100%}
+table.liste td.r{text-align:right}
+.reihe{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.skala{border:1px solid #dfe5e1;border-radius:8px;padding:8px 10px;margin:8px 0}
+.skala .grenzen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.skala .grenzen input{width:62px;font:inherit;padding:4px;border:1px solid #c5cec9;border-radius:5px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:9px 16px;border-radius:8px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.zeigen{opacity:.95}
+#druck{display:none}
+.uebersicht td.ein1{padding-left:18px}.uebersicht td.ein2{padding-left:32px}.uebersicht td.ein3{padding-left:46px}
+.uebersicht tr.k td{background:#f4f7f5;font-weight:600}
+@media (pointer:coarse){
+  input.ni,input.zi,input.bi,select,.feld input,.feld select,.feld textarea,.box textarea,table.liste input{font-size:16px}
+  input.ni,input.zi{width:54px;padding:9px 2px}
+  input.ni.pk{width:60px;padding-bottom:14px}
+  button{padding:8px 12px}
+}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body{display:block;background:#fff}
+  header,.leiste,#main,.overlay,#toast{display:none!important}
+  #druck{display:block}
+  #druck table{border-collapse:collapse;width:100%;font-size:10.5pt}
+  #druck th,#druck td{border:1px solid #999;padding:3px 5px;text-align:center}
+  #druck td.l,#druck th.l{text-align:left}
+  #druck th{background:#e6efe9}
+  #druck .kopf{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+  #druck .kopf img{height:52px}
+  #druck h1{font-size:17pt;margin:0;color:#0F6B3A}
+  #druck .seite{page-break-after:always}
+  #druck .seite:last-child{page-break-after:auto}
+  #druck td.z{font-weight:700}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAEzElEQVR42u2aa2gcVRTH77n3zu7Mzmx286AJibFpaYXYKjGK1TZt/VBRKC2lPojiA4PagE2jkAiCfkmUgkJiUqo2iMWloIhtaVORYgRRa6klRYgiIdDUEsXYpnls9pWde44f8qBCaXaT2e2uzGG/7TBzf3PO+Z8z514IvLKR5bNxlufmArgALoAL4AIsy2TqlwouALKxJiKGhETkGAAwYMCuRSYZqmwQAPcbpuQSCR0AAACFyrbVnq2PV5WUEzHImCNm3/rI+Oix/r6JWNjQvLiYH1IAYCxpJw8++2ZD3a6sRXZD3a4d3U3heFQKcfNYEvr9lTeNex6OR+vuqH2//nUbbURERoiElLEfo6RSlUVlk7Hpvl/PmLrv5k5Y3ANI6PeaRMSBc54V1SKGhJbXdExGFSFkR4AWlgVckXIMIKtrv1763Er8/6rE16f1jJ10OLCIeaTGgWcWgIgA4Gpkom/orCZkasU+hXAHllT2trUPrrCKKM2byjSfBIyxEjO4e/22THhg4RGZDSEOXNe8bhK7AEsOobm20ekcWFqxl0vVDaerM2TFA/MyOv7DcL/kkhzSUQCw0d686t4SszAbMmp5ffdUVHPgDtYBJLS8vizJqC69VYUV+Z/Ejref+Z3E+SSjxBgwIiJiHObb/nySUZi/A+SjjAIgoqX7hkdHhv6+vL12SyQetQlVvsgoETFG4UR079f7By8P9v/xe0d9S0D3E6N8ktEnPmgZ/udPqfs0JteVrpFC5IeM2qg0Id842nW0/xuP9NRWVn/e+K4QAhEBINeTWKHShAz91NtxOmTpPtNjHG5oD/r8ClEsY9zktIzSvE7+919EFFycH/6tMdRuePRIInrkpf13lq9OKntheJgbHoAbS6Lg4kp4/MkPWzQhp+PRj557a2fNQ4wxTchlDp4cklFgRExwbnl9PX1fVpaUba/dMhaeEJwTYwDgEVr7sUOjU2NJZW+urr29rPT4wLecc8iZbpSIKGHPtH7R2XvhOwZQoFsvb31sKhYBAI/UXvvsvXMXByQXG9fUfPJCm+AciRYqWa50o5FE7Fp4UnBeZAXfOdGzurjyqQ2PMsY+/v74sfN9fsP0efTQi2+vLCrPxW4UiUyv8dWrB3d0Nf04dKHICj59qFUKcVvhisZQW4HPmrFnTu7rWVlcbislBGeUY92oAEDCgGH1Nnfv6Go6M/RLoRnc82lbgWGaXmMyGj7c0H5f1Tob1VzZcqiddXIqwYEjYsDw9zYf2LS2ZjIWVqhGxken49Hmh595ftNOG5Xkgjlq0tnbcT7HcHLfgUc6Gq+Erz1QercmZGd9q0IlwPkpTkoAlD5D0Oc/0dR9dXp8fcWaqVhk1j9pRTkx57ZZBfC05JlzTkRlgeKyQDExKjDMdHOUiAQIZwA48EgiCgC2UpRO5hEiMeIAlPJ2y0LXJIUIxyMOAChE02v8PDxw7uLAhtV3ZeczV3DPlfD4kbOnTN1SuMheNyx6Zo4DJOyZYjPYvnvvqpIKIpa5D/rZOL009lfn6dDg6CVD0xfdrIdUDv0BQFLZ0URMOC2CN2wHlVIe6fF5dGeOGsymlCZkoRnIxDjohu+LiFJZfRp1gIhS3Lh1IpJuUSW+JeYCuAAugAvgAizL/gWrvYelaaGHbgAAAABJRU5ErkJggg==" alt="">
+  <span class="titel">Notenbuch</span>
+  <select id="kursWahl" title="Kurs wählen"></select>
+  <span id="status"></span>
+</header>
+<div class="leiste" id="leiste">
+  <button id="bKursNeu">+ Kurs</button>
+  <button id="bKurs">Kurs</button>
+  <button id="bSchueler">Schüler</button>
+  <span class="trenn"></span>
+  <button id="bUndo" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
+  <button id="bRedo" title="Wiederholen (Strg+Y)">↷</button>
+  <button id="bKommentar" title="Kommentar zur ausgewählten Note (am PC auch: Rechtsklick auf die Note)">Kommentar</button>
+  <button id="bVerbergen" title="Alle Noten ausblenden, z. B. am Beamer">Noten verbergen</button>
+  <span class="trenn"></span>
+  <button id="bSichern" class="haupt">Sicherung speichern</button>
+  <button id="bLaden">Sicherung laden</button>
+  <span class="trenn"></span>
+  <button id="bExcel">Excel-Notenliste</button>
+  <button id="bDruck">Drucken</button>
+  <span class="trenn"></span>
+  <button id="bEinst">Einstellungen</button>
+  <button id="bHilfe">Hilfe</button>
+</div>
+<div id="verbHinweis">Noten sind verborgen. Einen Namen antippen zeigt nur die Noten dieses Schülers, nochmal antippen verbirgt sie wieder.</div>
+<div id="main"></div>
+<div id="dlg" class="overlay hidden"><div class="box" id="dlgbox"></div></div>
+<div id="toast"></div>
+<div id="druck"></div>
+<input type="file" id="dateiIn" class="hidden">
+<script>
+'use strict';
+const VERSION='1.1 (Stand 09.12.2026)';
+const LOGO='';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
+const r2=x=>Math.round(x*100)/100;
+const fmt=(x,d=2)=>x==null||isNaN(x)?'':x.toFixed(d).replace('.',',');
+const pct=a=>(Math.round(a*1000)/10).toString().replace('.',',')+' %';
+const zahl=s=>{if(s==null||s==='')return null;const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?null:n};
+const pad=n=>String(n).padStart(2,'0');
+const heute=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const jetzt=()=>new Date().toISOString();
+const datumDE=d=>d?d.slice(0,10).split('-').reverse().join('.'):'';
+const datumKurz=d=>d?datumDE(d).slice(0,6):'';
+const zeitDE=iso=>{if(!iso)return'';const d=new Date(iso);return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr`};
+const schuljahrHeute=()=>{const d=new Date(),y=d.getFullYear();return d.getMonth()>=7?`${y}/${pad((y+1)%100)}`:`${y-1}/${pad(y%100)}`};
+const istTouch=matchMedia('(pointer:coarse)').matches;
+
+/* ------------------------------------------------------------------ Zustand */
+const KEY='notenbuch-app-daten';
+function leer(){return{format:'notenbuch',version:1,kurse:[],aktiv:null,skalen:[stdSkala()],
+  einst:{plus:0.3,minus:0.3,grenze:0.5},ungesichert:0,letzteSicherung:null,geaendert:null}}
+function stdSkala(){return{id:uid(),name:'Standard',grenzen:[92,81,67,50,30],tendenz:true}}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.kurse))S=leer();
+let undoSt=[],redoSt=[],fokus=null,letzteZelle=null,rTimer=null,zeigeSid=null;
+const K=()=>S.kurse.find(k=>k.id===S.aktiv)||null;
+
+function speichernLokal(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}
+  catch(e){meldung('Speichern im Browser ist fehlgeschlagen. Bitte sofort eine Sicherung speichern!',6000)}
+}
+function aendern(fn,sofort=true){
+  undoSt.push(JSON.stringify(S));if(undoSt.length>50)undoSt.shift();redoSt=[];
+  fn();S.ungesichert=(S.ungesichert||0)+1;S.geaendert=jetzt();speichernLokal();
+  if(sofort)render();else planeRender();
+}
+function planeRender(){clearTimeout(rTimer);rTimer=setTimeout(render,0)}
+function rueck(){if(!undoSt.length)return;redoSt.push(JSON.stringify(S));const u=S.ungesichert;S=JSON.parse(undoSt.pop());S.ungesichert=u+1;speichernLokal();render();meldung('Rückgängig gemacht')}
+function wieder(){if(!redoSt.length)return;undoSt.push(JSON.stringify(S));const u=S.ungesichert;S=JSON.parse(redoSt.pop());S.ungesichert=u+1;speichernLokal();render();meldung('Wiederholt')}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+/* ------------------------------------------------------------------ Noten lesen */
+const IGN=new Set(['f','fehlt','e','entsch','-','–','n','nt','x']);
+let NW=null;
+function notenMap(){const{plus,minus}=S.einst,m=new Map();
+  for(let g=1;g<=6;g++){m.set(g+'+',r2(g-plus));m.set(''+g,g);
+    if(g<6){m.set(g+'-',r2(g+minus));for(const z of[`${g}-${g+1}`,`${g}/${g+1}`,`${g},5`,`${g}.5`])m.set(z,g+.5)}}
+  return m}
+function liesNote(raw){
+  if(raw==null)return{w:null,st:0};
+  const s=String(raw).toLowerCase().replace(/\s+/g,'');
+  if(s==='')return{w:null,st:0};
+  const m=NW||(NW=notenMap());
+  if(m.has(s))return{w:m.get(s),st:1};
+  if(IGN.has(s))return{w:null,st:0};
+  if(/^\d+([.,]\d+)?$/.test(s)){const n=zahl(s);return n>=1&&n<=6?{w:n,st:1}:{w:null,st:-1}}
+  return{w:null,st:-1}}
+function skalaNote(sk,proz){
+  const gr=sk.grenzen;let g=6;
+  for(let i=0;i<5;i++)if(proz>=gr[i]-1e-9){g=i+1;break}
+  if(!sk.tendenz)return g;
+  const hi=g===1?100:gr[g-2],lo=g===6?0:gr[g-1],span=hi-lo;
+  if(span<=0)return g;
+  const pos=(proz-lo)/span;
+  if(pos>=2/3&&g>1)return r2(g-S.einst.plus);
+  if(pos<1/3&&g<6)return r2(g+S.einst.minus);
+  return g}
+function punkteNote(sp,raw){
+  const s=String(raw??'').trim();
+  if(!s||IGN.has(s.toLowerCase()))return{w:null,st:0};
+  if(!/^\d+([.,]\d+)?$/.test(s))return{w:null,st:-1};
+  const p=zahl(s),max=zahl(sp.max)||0;
+  if(max<=0||p>max)return{w:null,st:-1};
+  const sk=S.skalen.find(x=>x.id===sp.skala)||S.skalen[0];
+  if(!sk)return{w:null,st:-1};
+  return{w:skalaNote(sk,p/max*100),st:1,p}}
+function zellWert(sp,sid){const raw=(sp.werte||{})[sid];return sp.art==='punkte'?punkteNote(sp,raw):liesNote(raw)}
+function noteText(w){if(w==null)return'';const g=Math.round(w);if(Math.abs(w-g)<1e-6)return''+g;
+  const{plus,minus}=S.einst;for(let h=1;h<=6;h++){if(Math.abs(w-(h-plus))<1e-6)return h+'+';if(Math.abs(w-(h+minus))<1e-6)return h+'-'}
+  return fmt(w,1)}
+const vorschlag=x=>x==null?null:Math.max(1,Math.min(6,Math.floor(x+1-S.einst.grenze+1e-9)));
+
+/* ------------------------------------------------------------------ Notenbaum */
+function kat(name,g,kinder=[]){return{id:uid(),typ:'kat',name,gewicht:g,offen:true,kinder,erstellt:jetzt(),geaendert:jetzt()}}
+function kaSpalte(name){return{id:uid(),typ:'spalte',name,datum:'',gewicht:1,art:'punkte',max:'',skala:(S.skalen[0]||{}).id,sperre:'aus',werte:{},kom:{},erstellt:jetzt(),geaendert:jetzt()}}
+function standardBaum(){const ka=()=>kat('Klassenarbeiten',50,[kaSpalte('KA 1'),kaSpalte('KA 2')]);return kat('Gesamtjahr',1,[
+  kat('Schulhalbjahr 1',40,[ka(),kat('Allgemeine Leistung',50)]),
+  kat('Schulhalbjahr 2',60,[ka(),kat('Allgemeine Leistung',50)])])}
+function*alle(node,tiefe=0,eltern=[]){yield{node,tiefe,eltern};if(node.kinder)for(const c of node.kinder)yield*alle(c,tiefe+1,[...eltern,node])}
+function finde(id,k=K()){if(!k)return null;for(const x of alle(k.baum))if(x.node.id===id)return x;return null}
+function anteil(id,k=K()){const f=finde(id,k);if(!f)return 0;const kette=[...f.eltern,f.node];let a=1;
+  for(let i=1;i<kette.length;i++){const p=kette[i-1],n=kette[i];const sum=p.kinder.reduce((s,c)=>s+Math.max(0,+c.gewicht||0),0);a*=sum>0?Math.max(0,+n.gewicht||0)/sum:0}
+  return a}
+function anteilEltern(id,k=K()){const f=finde(id,k);if(!f||!f.eltern.length)return 1;const p=f.eltern[f.eltern.length-1];
+  const sum=p.kinder.reduce((s,c)=>s+Math.max(0,+c.gewicht||0),0);return sum>0?Math.max(0,+f.node.gewicht||0)/sum:0}
+function wert(node,sid,cache){
+  const key=node.id+'|'+sid;if(cache&&cache.has(key))return cache.get(key);
+  let v;
+  if(node.typ==='spalte')v=zellWert(node,sid).w;
+  else{let num=0,den=0;for(const c of node.kinder){const g=+c.gewicht||0;if(g<=0)continue;const w=wert(c,sid,cache);if(w==null)continue;num+=g*w;den+=g}v=den>0?num/den:null}
+  if(cache)cache.set(key,v);return v}
+function gesperrt(sp,k=K()){return sp.sperre==='an'||(sp.sperre==='voll'&&k.schueler.length>0&&k.schueler.every(s=>String((sp.werte||{})[s.id]??'').trim()!==''))}
+function farben(k){const m=new Map(),HJ=['#DCF0DA','#F5E4E2'],KT=['#D6EEF2','#D6E4FB','#EFE3F7','#FFF1D6'];m.set(k.baum.id,'#FADCE5');
+  for(const x of alle(k.baum)){const n=x.node;if(x.tiefe===0)continue;const p=x.eltern[x.eltern.length-1];
+    if(n.typ==='kat'){const i=p.kinder.filter(c=>c.typ==='kat').indexOf(n);m.set(n.id,x.tiefe===1?HJ[i%2]:KT[i%4])}else m.set(n.id,m.get(p.id))}
+  return m}
+function sortiere(k){k.schueler.sort((a,b)=>a.name.localeCompare(b.name,'de',{sensitivity:'base'}))}
+function merkName(k){return(k.merkName||'').trim()||(/^\s*10/.test(k.klasse||'')?'Grundkurs besucht':'SPS')}
+function kursName(k){return `${k.klasse} · ${k.fach}${k.schuljahr?' · '+k.schuljahr:''}`}
+function kopiereBaum(b){const n=JSON.parse(JSON.stringify(b));for(const x of alle(n)){x.node.id=uid();x.node.erstellt=x.node.geaendert=jetzt();if(x.node.typ==='spalte'){x.node.werte={};x.node.kom={};x.node.sperre='aus'}}return n}
+function aus(k){k.aus=k.aus||{ids:[],namen:[],erg:false};return k.aus}
+function bereichNamen(k){const n=[];for(const hj of k.baum.kinder)if(hj.typ==='kat')for(const c of hj.kinder)if(c.typ==='kat'&&!n.includes(c.name))n.push(c.name);return n}
+function ansichtHTML(k){const a=aus(k),hjs=k.baum.kinder.filter(c=>c.typ==='kat'),bn=bereichNamen(k);
+  const gefiltert=a.ids.length||a.namen.length||a.erg;
+  return `<div class="ansicht"><span class="lab">Anzeigen:</span>${hjs.map(h=>`<button data-ans="hj" data-v="${h.id}" class="${a.ids.includes(h.id)?'':'an'}">${esc(h.name)}</button>`).join('')}
+   <span class="trenn"></span>${bn.map(n=>`<button data-ans="ber" data-v="${esc(n)}" class="${a.namen.includes(n)?'':'an'}">${esc(n)}</button>`).join('')}
+   <span class="trenn"></span><button data-ans="erg" class="${a.erg?'':'an'}">Ergebnisse (Ø, Vorschlag, Zeugnis)</button>
+   ${gefiltert?'<button data-ans="alle">Alles zeigen</button><span class="hinw">Einige Bereiche sind ausgeblendet.</span>':''}</div>`}
+function zeugnisKnoten(k){return[...k.baum.kinder.filter(c=>c.typ==='kat'),k.baum]}
+
+/* ------------------------------------------------------------------ Darstellung */
+function render(){
+  clearTimeout(rTimer);NW=null;
+  renderKopf();
+  const k=K(),main=$('#main');
+  if(!k){main.innerHTML=willkommenHTML();return}
+  const alt=$('#wrap'),sx=alt?alt.scrollLeft:0,sy=alt?alt.scrollTop:0;
+  main.innerHTML=ansichtHTML(k)+`<div id="wrap">${tabelleHTML(k)}</div>`;
+  const w=$('#wrap');w.scrollLeft=sx;w.scrollTop=sy;
+  if(fokus&&$('#dlg').classList.contains('hidden')){const el=$(fokus);if(el&&!el.disabled){el.focus({preventScroll:true});if(el.select&&!istTouch)el.select()}}
+}
+function renderKopf(){
+  const sel=$('#kursWahl');
+  sel.innerHTML=S.kurse.length?S.kurse.map(k=>`<option value="${k.id}" ${k.id===S.aktiv?'selected':''}>${esc(kursName(k))}</option>`).join(''):'<option>(noch kein Kurs)</option>';
+  sel.disabled=!S.kurse.length;
+  const st=$('#status');
+  if(!S.kurse.length){st.textContent='';st.className=''}
+  else if(S.ungesichert>0){st.textContent=`${S.ungesichert} Änderung${S.ungesichert==1?'':'en'} seit der letzten Sicherungsdatei`+(S.letzteSicherung?'':' (noch nie gesichert)');st.className='warn'}
+  else{st.textContent='Gesichert: '+zeitDE(S.letzteSicherung);st.className=''}
+  const ohne=!K();for(const id of['bKurs','bSchueler','bExcel','bDruck','bKommentar','bVerbergen'])$('#'+id).disabled=ohne;
+  $('#bUndo').disabled=!undoSt.length;$('#bRedo').disabled=!redoSt.length;
+  $('#bVerbergen').classList.toggle('an',document.body.classList.contains('verborgen'));
+}
+function willkommenHTML(){return `<div class="willkommen"><h1>Notenbuch</h1>
+<p>Hier verwaltest du die Noten deiner Kurse. Alles bleibt auf diesem Gerät im Browser gespeichert, nichts wird hochgeladen.
+Zum Übertragen auf ein anderes Gerät (z. B. iPad) speicherst du eine <b>Sicherungsdatei</b>, auf Wunsch mit Passwort verschlüsselt, und lädst sie dort.</p>
+<div class="knoepfe"><button class="haupt" data-akt="kursneu">Ersten Kurs anlegen</button><button data-akt="laden">Sicherung laden</button><button data-akt="beispiel">Beispielkurs zum Ausprobieren</button></div>
+<p class="hinweis">Der Beispielkurs enthält erfundene Namen und Noten. Du kannst ihn später unter „Kurs“ wieder löschen.</p></div>`}
+
+function spaltenFolge(k){
+  const cols=[];
+  const a=aus(k);
+  const erg=(node,tiefe,pfad)=>{if(tiefe<=1&&a.erg)return;cols.push({t:'avg',node,pfad,tiefe});if(tiefe<=1){cols.push({t:'vor',node,pfad,tiefe});cols.push({t:'zeug',node,pfad,tiefe})}};
+  (function sammle(node,tiefe,pfad){for(const c of node.kinder){
+    if(c.typ==='spalte')cols.push({t:'s',node:c,pfad:[...pfad],eltern:node});
+    else{if(tiefe===0&&a.ids.includes(c.id))continue;if(tiefe===1&&a.namen.includes(c.name))continue;
+      const p2=[...pfad,c];if(c.offen!==false)sammle(c,tiefe+1,p2);erg(c,tiefe+1,p2)}}})(k.baum,0,[]);
+  erg(k.baum,0,[]);if(!a.erg)cols.push({t:'bem',node:k.baum,pfad:[],tiefe:0});
+  return cols}
+
+function tabelleHTML(k){
+  const cache=new Map(),cols=spaltenFolge(k),F=farben(k);
+  const D=Math.max(1,...cols.map(c=>c.pfad.length+(c.t!=='s'&&c.tiefe<=1?1:0)));
+  let h='<table class="nb"><thead>';
+  for(let r=1;r<=D;r++){
+    h+='<tr>';
+    if(r===1)h+=`<th class="st nr" rowspan="${D+2}">Nr</th><th class="st st2 name" rowspan="${D+2}" style="text-align:left">Name<br><small style="font-weight:400;color:#777">${k.schueler.length} Schüler · ☑ = ${esc(merkName(k))}${k.schueler.some(s=>s.merk)?` (${k.schueler.filter(s=>s.merk).length})`:''}</small></th>`;
+    let i=0;
+    while(i<cols.length){
+      const c=cols[i],key=zKey(c,r,i);let n=1;
+      while(i+n<cols.length&&zKey(cols[i+n],r,i+n)===key)n++;
+      if(key[0]==='k'){const node=c.pfad[r-1],offen=node.offen!==false;
+        h+=`<th class="kat" colspan="${n}" style="background:${F.get(node.id)}" data-kat="${node.id}" title="Kategorie bearbeiten"><span class="tog" data-tog="${node.id}" title="${offen?'Einklappen':'Ausklappen'}">${offen?'▾':'▸'}</span>${esc(node.name)} <small>${pct(anteil(node.id,k))}</small><span class="plus" data-add="${node.id}" title="Neue Spalte in dieser Kategorie">+</span></th>`}
+      else if(key[0]==='e'){const node=c.node;
+        h+=`<th class="erg" colspan="${n}" style="background:${F.get(node.id)}" data-kat="${node.id}">${node===k.baum?'Gesamtjahr':'Ergebnis'}</th>`}
+      else h+=`<th colspan="${n}"></th>`;
+      i+=n}
+    h+='</tr>'}
+  h+='<tr>';
+  for(const c of cols){const bg=F.get(c.node.id);
+    if(c.t==='s')h+=`<th class="sp" data-sp="${c.node.id}" style="background:${bg}" title="${esc(c.node.name)} – Spalte bearbeiten">${esc(c.node.name)||'(ohne Name)'}${c.node.sperre==='an'||gesperrt(c.node,k)?' 🔒':''}</th>`;
+    else if(c.t==='avg')h+=`<th style="background:${bg}">Ø</th>`;
+    else if(c.t==='vor')h+=`<th style="background:${bg}">Vorschlag</th>`;
+    else if(c.t==='zeug')h+=`<th style="background:${bg}">Zeugnis</th>`;
+    else h+=`<th style="background:${bg}">Bemerkung</th>`}
+  h+='</tr><tr>';
+  for(const c of cols){
+    if(c.t==='s'){const sp=c.node,g=zahl(sp.gewicht)??0;
+      h+=`<th class="sub ${g<=0?'null':''}">${datumKurz(sp.datum)}${g!==1?' ×'+fmt(g,g%1?1:0):''}${sp.art==='punkte'?(zahl(sp.max)>0?(sp.datum?' · ':'')+fmt(zahl(sp.max),zahl(sp.max)%1?1:0)+' P.':' <b style="color:#b00">Punkte?</b>'):''}</th>`}
+    else if(c.t==='avg')h+=`<th class="sub">${c.node===k.baum?'':pct(anteil(c.node.id,k))}</th>`;
+    else h+='<th class="sub"></th>'}
+  h+='</tr></thead><tbody>';
+  k.schueler.forEach((s,idx)=>{
+    h+=`<tr class="${s.id===zeigeSid?'zeigen':''}${s.merk?' merk':''}"><td class="st nr">${idx+1}</td><td class="st st2 name"><div class="nz"><input type="checkbox" class="mk" data-mk="${s.id}" ${s.merk?'checked':''} title="${esc(merkName(k))}"><button data-ov="${s.id}">${esc(s.name)}${s.klasse&&s.klasse!==k.klasse?`<small>${esc(s.klasse)}</small>`:''}${s.merk?`<span class="mb">${esc(merkName(k))}</span>`:''}</button></div></td>`;
+    for(const c of cols){
+      if(c.t==='s'){const sp=c.node,raw=(sp.werte||{})[s.id]??'',r=zellWert(sp,s.id),kom=(sp.kom||{})[s.id]||'',gs=gesperrt(sp,k);
+        let cls='z';if(r.st===-1)cls+=' err';else if(r.w!=null){const v=vorschlag(r.w);if(v>=5)cls+=' n56';else if(v===4)cls+=' n4'}
+        if(gs)cls+=' gesperrt';
+        h+=`<td class="${cls}"><input class="ni${sp.art==='punkte'?' pk':''}" data-c="${sp.id}" data-s="${s.id}" value="${esc(raw)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${gs?'disabled':''} title="${esc(kom)}">${sp.art==='punkte'&&r.st===1?`<span class="pn">${noteText(r.w)}</span>`:''}${kom?'<i class="km"></i>':''}</td>`}
+      else if(c.t==='avg'){const v=wert(c.node,s.id,cache);h+=`<td class="calc">${fmt(v)}</td>`}
+      else if(c.t==='vor'){const v=wert(c.node,s.id,cache);h+=`<td class="vor">${v==null?'':vorschlag(v)}</td>`}
+      else if(c.t==='zeug'){const z=((k.zeugnis||{})[c.node.id]||{})[s.id]??'',v=wert(c.node,s.id,cache),ln=liesNote(z);
+        let cls='zeug z';if(z!==''&&ln.st!==1)cls+=' err';else if(z!==''&&v!=null&&Math.round(ln.w)!==vorschlag(v))cls+=' abw';
+        h+=`<td class="${cls}" title="${cls.includes('abw')?'Weicht vom Vorschlag ab':'Zeugnisnote (trägst du selbst ein)'}"><input class="zi" data-z="${c.node.id}" data-s="${s.id}" value="${esc(z)}" autocomplete="off" autocapitalize="off"></td>`}
+      else h+=`<td class="bem" style="text-align:left"><input class="bi frei" data-b="${s.id}" value="${esc((k.bem||{})[s.id]||'')}"></td>`}
+    h+='</tr>'});
+  h+='</tbody><tfoot><tr class="fuss"><td class="st nr"></td><td class="st st2 name" style="padding:5px 8px;text-align:left">Ø Klasse</td>';
+  for(const c of cols){
+    if(c.t==='s'||c.t==='avg'){const ws=k.schueler.map(s=>wert(c.node,s.id,cache)).filter(v=>v!=null);
+      h+=`<td class="calc klick" data-spiegel="${c.node.id}" title="Notenspiegel anzeigen">${ws.length?fmt(ws.reduce((a,b)=>a+b,0)/ws.length):''}</td>`}
+    else h+='<td></td>'}
+  h+='</tr></tfoot></table>';
+  if(!k.schueler.length)h+='<p class="hinweis" style="margin:14px">Noch keine Schüler in diesem Kurs. Über „Schüler“ kannst du Namen eintragen oder eine Namensliste einlesen.</p>';
+  return h}
+function zKey(c,r,i){if(c.pfad.length>=r)return'k'+c.pfad[r-1].id;if(c.t!=='s'&&c.tiefe<=1&&r===c.pfad.length+1)return'e'+c.node.id;return'b'+i}
+
+/* ------------------------------------------------------------------ Dialoge */
+function dialog(titel,html,knoepfe=[{t:'Schließen'}],breit=false){
+  const box=$('#dlgbox');box.className='box'+(breit?' breit':'');
+  box.innerHTML=`<h2>${esc(titel)}</h2><div class="inhalt">${html}</div><div class="knoepfe"></div>`;
+  const kb=$('.knoepfe',box);
+  for(const b of knoepfe){const e=document.createElement('button');e.textContent=b.t;if(b.cls)e.className=b.cls;
+    e.onclick=async()=>{if(b.f){try{const r=await b.f();if(r===false)return}catch(err){console.error(err);meldung('Fehler: '+err.message,6000);return}}if(!b.bleiben)schliessen()};kb.appendChild(e)}
+  $('#dlg').classList.remove('hidden');
+  if(!istTouch){const f=$('.inhalt input:not([type=checkbox]):not([type=file]),.inhalt select,.inhalt textarea',box);f&&f.focus()}
+  return box}
+function schliessen(){$('#dlg').classList.add('hidden');$('#dlgbox').innerHTML='';render()}
+function meldung(t,ms=2600){const e=$('#toast');e.textContent=t;e.classList.add('zeigen');clearTimeout(meldung.t);meldung.t=setTimeout(()=>e.classList.remove('zeigen'),ms)}
+const wertVon=id=>$('#'+id).value.trim();
+function frageText(titel,text,typ='password'){return new Promise(res=>{
+  dialog(titel,`<p>${text}</p><input id="fT" type="${typ}" style="width:100%;font:inherit;padding:7px;border:1px solid #c5cec9;border-radius:6px">`,
+   [{t:'Abbrechen',f:()=>{res(null)}},{t:'OK',cls:'haupt',f:()=>{res($('#fT').value)}}]);
+  $('#fT').addEventListener('keydown',e=>{if(e.key==='Enter'){res($('#fT').value);schliessen()}});
+  $('#fT').focus()})}
+
+/* Kurs */
+function kursDialog(neu){
+  const k=neu?null:K();
+  const vorl=S.kurse.map(x=>`<option value="${x.id}">Aufbau wie ${esc(kursName(x))}</option>`).join('');
+  const html=`<div class="feld">
+   <label>Klasse</label><input id="fK" value="${esc(k?k.klasse:'')}" placeholder="z. B. 7b">
+   <label>Fach</label><input id="fF" value="${esc(k?k.fach:'')}" placeholder="z. B. Mathematik">
+   <label>Schuljahr</label><input id="fJ" value="${esc(k?k.schuljahr:schuljahrHeute())}">
+   <label>Lehrkraft</label><input id="fL" value="${esc(k?k.lehrkraft||'':(S.kurse[0]||{}).lehrkraft||'')}">
+   <label>Ankreuzfeld bedeutet</label><input id="fM" value="${esc(k?k.merkName||'':'')}" placeholder="leer: Klasse 10 „Grundkurs besucht“, sonst „SPS“">
+   ${neu?`<label>Namensliste</label><input id="fN" type="file" accept=".xlsx,.csv,.txt">
+   <label>Aufbau</label><select id="fA"><option value="">Standard: 2 Halbjahre (40/60 %), je Klassenarbeiten (KA 1 und KA 2 mit Punkten) und Allgemeine Leistung (50/50 %)</option>${vorl}</select>`:''}
+  </div>${neu?'<p class="hinweis">Namensliste: Excel (.xlsx) oder CSV mit einer Spalte „Name“ bzw. „Schülername“ oder den Spalten „Nachname“ und „Vorname“. Eine Spalte „Klasse“ wird übernommen. Du kannst die Liste auch weglassen und die Namen später eintragen.<br>Beim Übernehmen eines Aufbaus werden Kategorien, Spalten und Gewichte kopiert, aber keine Noten.</p>':''}`;
+  const kn=[];
+  if(!neu)kn.push({t:'Kurs löschen',cls:'gefahr links',f:()=>{
+    if(!confirm(`Kurs „${kursName(k)}“ mit allen Noten löschen?\n\nTipp: Vorher eine Sicherung speichern. Rückgängig geht auch.`))return false;
+    aendern(()=>{S.kurse=S.kurse.filter(x=>x.id!==k.id);S.aktiv=S.kurse[0]?.id||null});meldung('Kurs gelöscht')}});
+  kn.push({t:'Abbrechen'});
+  kn.push({t:neu?'Anlegen':'Übernehmen',cls:'haupt',f:async()=>{
+    const kl=wertVon('fK'),fa=wertVon('fF');
+    if(!kl||!fa){meldung('Bitte Klasse und Fach eintragen.');return false}
+    if(neu){
+      let namen=[];const datei=$('#fN').files[0];
+      if(datei){try{namen=await namenLesen(datei)}catch(e){meldung(e.message,6000);return false}
+        if(!namen.length){meldung('In der Namensliste wurden keine Namen gefunden.',5000);return false}}
+      const quelle=S.kurse.find(x=>x.id===$('#fA').value);
+      aendern(()=>{const nk={id:uid(),klasse:kl,fach:fa,schuljahr:wertVon('fJ'),lehrkraft:wertVon('fL'),
+        merkName:wertVon('fM'),schueler:namen.map(n=>({id:uid(),name:n.name,klasse:n.klasse||''})),baum:quelle?kopiereBaum(quelle.baum):standardBaum(),zeugnis:{},bem:{},erstellt:jetzt()};
+        sortiere(nk);S.kurse.push(nk);S.aktiv=nk.id});
+      meldung(namen.length?`Kurs angelegt, ${namen.length} Namen übernommen`:'Kurs angelegt')}
+    else aendern(()=>{k.klasse=kl;k.fach=fa;k.schuljahr=wertVon('fJ');k.lehrkraft=wertVon('fL');k.merkName=wertVon('fM')})}});
+  dialog(neu?'Neuer Kurs':'Kurs bearbeiten',html,kn)}
+
+/* Schüler */
+function schuelerDialog(){
+  const k=K();
+  const zeile=(s,i)=>`<tr data-id="${s?s.id:''}"><td class="r" style="color:#888">${s?i+1:'neu'}</td><td><input class="sN" value="${esc(s?s.name:'')}" placeholder="Nachname, Vorname"></td><td style="width:90px"><input class="sK" value="${esc(s?s.klasse:'')}"></td><td style="width:70px;text-align:center"><input type="checkbox" class="sM" style="width:auto" ${s&&s.merk?'checked':''}></td><td style="width:70px;text-align:center">${s?'<input type="checkbox" class="sX" style="width:auto">':''}</td></tr>`;
+  const html=`<table class="liste"><thead><tr><th></th><th>Name</th><th>Klasse</th><th>${esc(merkName(k))}</th><th>entfernen</th></tr></thead><tbody id="sBody">
+   ${k.schueler.map(zeile).join('')}${[0,1,2].map(()=>zeile(null)).join('')}</tbody></table>
+   <div class="reihe" style="margin-top:8px"><button id="sMehr">+ weitere Zeile</button><label>Aus Namensliste ergänzen: <input type="file" id="sDatei" accept=".xlsx,.csv,.txt"></label></div>
+   <p class="hinweis">Entfernte Schüler verlieren ihre Noten in diesem Kurs (Rückgängig ist möglich). Die Liste wird nach dem Speichern alphabetisch sortiert.</p>`;
+  dialog('Schüler: '+kursName(k),html,[{t:'Abbrechen'},{t:'Übernehmen',cls:'haupt',f:()=>{
+    const zeilen=$$('#sBody tr'),weg=zeilen.filter(z=>z.dataset.id&&$('.sX',z).checked);
+    if(weg.length&&!confirm(`${weg.length} Schüler entfernen? Ihre Noten in diesem Kurs werden gelöscht.`))return false;
+    aendern(()=>{const alt=new Map(k.schueler.map(s=>[s.id,s]));const neu=[];
+      for(const z of zeilen){const n=$('.sN',z).value.trim(),kl=$('.sK',z).value.trim(),id=z.dataset.id;
+        if(id){if($('.sX',z).checked){for(const x of alle(k.baum))if(x.node.werte){delete x.node.werte[id];delete(x.node.kom||{})[id]}continue}
+          const s=alt.get(id);if(n)s.name=n;s.klasse=kl;s.merk=$('.sM',z).checked;neu.push(s)}
+        else if(n)neu.push({id:uid(),name:n,klasse:kl,merk:$('.sM',z).checked})}
+      k.schueler=neu;sortiere(k)})}}],true);
+  $('#sMehr').onclick=()=>$('#sBody').insertAdjacentHTML('beforeend',zeile(null));
+  $('#sDatei').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const namen=await namenLesen(f);const da=new Set($$('#sBody .sN').map(i=>i.value.trim().toLowerCase()));let n=0;
+      for(const x of namen)if(!da.has(x.name.toLowerCase())){$('#sBody').insertAdjacentHTML('beforeend',zeile(null));const z=$('#sBody tr:last-child');$('.sN',z).value=x.name;$('.sK',z).value=x.klasse||'';n++}
+      meldung(`${n} neue Namen eingefügt. Zum Speichern „Übernehmen“ drücken.`,4000)}catch(err){meldung(err.message,6000)}}}
+
+/* Kategorie */
+function zielOptionen(k,ausser){
+  const opts=[];for(const x of alle(k.baum)){if(x.node.typ!=='kat')continue;if(ausser&&(x.node.id===ausser.id||x.eltern.some(e=>e.id===ausser.id)))continue;
+    opts.push(`<option value="${x.node.id}">${esc(x.node.id===k.baum.id?'Gesamtjahr (oberste Ebene)':x.eltern.slice(1).map(e=>e.name).concat(x.node.name).join(' › '))}</option>`)}
+  return opts.join('')}
+function katDialog(id){
+  const k=K(),f=finde(id);if(!f)return;const n=f.node,root=f.tiefe===0,p=f.eltern[f.eltern.length-1];
+  const andere=[];for(const kk of S.kurse)for(const x of alle(kk.baum))if(x.node.typ==='kat'&&x.tiefe>0&&x.node.id!==n.id)andere.push(`<option value="${kk.id}|${x.node.id}">${esc(kursName(kk))}: ${esc(x.eltern.slice(1).map(e=>e.name).concat(x.node.name).join(' › '))}</option>`);
+  const html=`<div class="feld">
+   <label>Name</label><input id="kN" value="${esc(n.name)}">
+   ${root?'':`<label>Gewicht</label><input id="kG" inputmode="decimal" value="${esc(n.gewicht)}">
+   <label>Anteil</label><div>${pct(anteilEltern(id))} der übergeordneten Kategorie, ${pct(anteil(id))} der Jahresnote</div>
+   <label>Liegt in</label><select id="kP">${zielOptionen(k,n)}</select>
+   <label>Position</label><div class="reihe"><button id="kL">◀ nach links</button><button id="kR">nach rechts ▶</button></div>`}
+   <label>Neu darin</label><div class="reihe"><button id="kS">+ Spalte</button><button id="kU">+ Unterkategorie</button></div>
+   ${andere.length?`<label>Kopieren aus</label><div class="reihe"><select id="kC" style="flex:1"><option value="">Kategorie mit Spalten aus einem Kurs hierher kopieren …</option>${andere.join('')}</select></div>`:''}
+  </div>
+  ${root?'<p class="hinweis">Das ist die oberste Ebene. Hier liegen die Halbjahre. Ihr Ergebnis ist die Jahresnote.</p>':''}
+  <p class="hinweis">Gewicht 0 bedeutet: zählt nicht. Fehlen in einer Kategorie noch Noten, zählen nur die Teile mit Noten. Angelegt ${zeitDE(n.erstellt)}, geändert ${zeitDE(n.geaendert)}.</p>
+  <h3>Notenspiegel (gerundeter Schnitt)</h3>${spiegelHTML(n)}`;
+  const kn=[];
+  if(!root)kn.push({t:'Löschen',cls:'gefahr links',f:()=>{
+    const sp=[...alle(n)].filter(x=>x.node.typ==='spalte'),gs=sp.filter(x=>x.node.sperre==='an');
+    if(gs.length){meldung('Die Kategorie enthält gesperrte Spalten. Erst die Sperre aufheben.',5000);return false}
+    if(!confirm(`Kategorie „${n.name}“ mit ${sp.length} Spalte(n) und allen Noten darin löschen?`))return false;
+    aendern(()=>{p.kinder=p.kinder.filter(c=>c.id!==n.id)})}});
+  kn.push({t:'Abbrechen'});
+  kn.push({t:'Übernehmen',cls:'haupt',f:()=>{katSpeichern(n,p,root)}});
+  dialog(root?'Gesamtjahr':'Kategorie bearbeiten',html,kn);
+  if(!root){$('#kP').value=p.id;
+    $('#kL').onclick=()=>{katSpeichern(n,p,root);verschiebe(n.id,-1);katDialog(id)};
+    $('#kR').onclick=()=>{katSpeichern(n,p,root);verschiebe(n.id,1);katDialog(id)}}
+  $('#kS').onclick=()=>{katSpeichern(n,p,root);neueSpalte(n.id)};
+  $('#kU').onclick=()=>{katSpeichern(n,p,root);let nid;aendern(()=>{const u=kat('Neue Kategorie',1);nid=u.id;n.kinder.push(u);n.offen=true});katDialog(nid)};
+  const kc=$('#kC');if(kc)kc.onchange=()=>{const[kid,nid]=kc.value.split('|');const src=finde(nid,S.kurse.find(x=>x.id===kid));if(!src)return;
+    aendern(()=>{n.kinder.push(kopiereBaum(src.node));n.offen=true});meldung(`„${src.node.name}“ kopiert (ohne Noten)`);katDialog(id)}}
+function katSpeichern(n,p,root){
+  const name=wertVon('kN'),g=root?1:zahl(wertVon('kG')),ziel=root?null:$('#kP').value;
+  const aend=name!==n.name||(!root&&g!==zahl(n.gewicht))||(!root&&ziel!==p.id);
+  if(!aend)return;
+  aendern(()=>{n.name=name||n.name;if(!root)n.gewicht=g==null?1:Math.max(0,g);n.geaendert=jetzt();
+    if(!root&&ziel!==p.id){const z=finde(ziel);if(z){p.kinder=p.kinder.filter(c=>c.id!==n.id);z.node.kinder.push(n);z.node.offen=true}}})}
+function verschiebe(id,d){const f=finde(id);if(!f||!f.eltern.length)return;const p=f.eltern[f.eltern.length-1],i=p.kinder.findIndex(c=>c.id===id),j=i+d;
+  if(j<0||j>=p.kinder.length)return;aendern(()=>{[p.kinder[i],p.kinder[j]]=[p.kinder[j],p.kinder[i]]})}
+
+/* Spalte */
+function neueSpalte(katId){
+  const f=finde(katId);if(!f)return;const n=f.node;let id;
+  const istKA=/klassenarbeit|klausur|arbeit/i.test(n.name),neuSp=istKA?kaSpalte(''):null;
+  const zahlKA=n.kinder.filter(c=>c.typ==='spalte').length+1;
+  aendern(()=>{const sp=neuSp?Object.assign(neuSp,{name:'KA '+zahlKA,datum:heute()}):{id:uid(),typ:'spalte',name:datumKurz(heute()),datum:heute(),gewicht:1,art:'note',max:'',skala:(S.skalen[0]||{}).id,sperre:'aus',werte:{},kom:{},erstellt:jetzt(),geaendert:jetzt()};
+    id=sp.id;n.kinder.push(sp);n.offen=true});
+  spalteDialog(id,true)}
+function spalteDialog(id,neu=false){
+  const k=K(),f=finde(id);if(!f)return;const sp=f.node,p=f.eltern[f.eltern.length-1];
+  const sk=S.skalen.map(s=>`<option value="${s.id}" ${s.id===sp.skala?'selected':''}>${esc(s.name)}</option>`).join('');
+  const html=`<div class="feld">
+   <label>Name</label><input id="cN" value="${esc(sp.name)}" placeholder="z. B. KA 1 Brüche">
+   <label>Datum</label><input id="cD" type="date" value="${esc(sp.datum||'')}">
+   <label>Gewicht</label><input id="cG" inputmode="decimal" value="${esc(sp.gewicht)}">
+   <label>Anteil</label><div>${pct(anteilEltern(id))} von „${esc(p.name)}“, ${pct(anteil(id))} der Jahresnote</div>
+   <label>Eingabe</label><select id="cA"><option value="note">Noten (2, 2-, 3+, 2-3, 2,5)</option><option value="punkte">Punkte mit Notenschlüssel</option></select>
+   <label class="pz">Gesamtpunktzahl</label><input class="pz" id="cM" inputmode="decimal" value="${esc(sp.max||'')}" placeholder="z. B. 40">
+   <label class="pz">Notenschlüssel</label><div class="pz reihe"><select id="cS" style="flex:1">${sk}</select><button id="cSE">bearbeiten</button></div>
+   <label>Sperre</label><select id="cP"><option value="aus">aus (frei änderbar)</option><option value="voll">sobald alle eine Note haben</option><option value="an">an (gesperrt)</option></select>
+   <label>Liegt in</label><select id="cK">${zielOptionen(k)}</select>
+   <label>Position</label><div class="reihe"><button id="cL">◀ nach links</button><button id="cR">nach rechts ▶</button></div>
+  </div>
+  <p class="hinweis pz">Punkte eintragen, die Note rechnet die App mit dem Notenschlüssel aus (halbe Punkte gehen: 12,5). Änderst du die Gesamtpunktzahl, bleiben die Punkte stehen und die Noten werden neu berechnet.</p>
+  <p class="hinweis">„f“ oder „fehlt“ zählt nicht. Gewicht 0: Spalte zählt nicht. ${neu?'':`Angelegt ${zeitDE(sp.erstellt)}, geändert ${zeitDE(sp.geaendert)}.`}</p>
+  <h3>Notenspiegel</h3>${spiegelHTML(sp)}`;
+  const kn=[{t:'Löschen',cls:'gefahr links',f:()=>{
+    if(gesperrt(sp,k)){meldung('Die Spalte ist gesperrt. Erst die Sperre auf „aus“ stellen.',5000);return false}
+    const anz=Object.values(sp.werte||{}).filter(v=>String(v).trim()).length;
+    if(anz&&!confirm(`Spalte „${sp.name}“ mit ${anz} Einträgen löschen?`))return false;
+    aendern(()=>{p.kinder=p.kinder.filter(c=>c.id!==sp.id)})}},
+   {t:'Abbrechen'},{t:'Übernehmen',cls:'haupt',f:()=>spalteSpeichern(sp,p)}];
+  dialog(neu?'Neue Spalte':'Spalte bearbeiten',html,kn);
+  $('#cA').value=sp.art||'note';$('#cP').value=sp.sperre||'aus';$('#cK').value=p.id;
+  const pz=()=>$$('.pz').forEach(e=>e.classList.toggle('hidden',$('#cA').value!=='punkte'));pz();$('#cA').onchange=pz;
+  $('#cL').onclick=()=>{if(spalteSpeichern(sp,p)!==false){verschiebe(id,-1);spalteDialog(id)}};
+  $('#cR').onclick=()=>{if(spalteSpeichern(sp,p)!==false){verschiebe(id,1);spalteDialog(id)}};
+  $('#cSE').onclick=()=>{if(spalteSpeichern(sp,p)!==false)einstDialog()};
+  if(!istTouch){if(sp.art==='punkte'&&!(zahl(sp.max)>0))$('#cM').focus();else if(neu)$('#cN').select()}}
+function spalteSpeichern(sp,p){
+  const g=zahl(wertVon('cG')),art=$('#cA').value,max=wertVon('cM');
+  if(art==='punkte'&&max&&!(zahl(max)>0)){meldung('Die Gesamtpunktzahl muss eine Zahl über 0 sein.');return false}
+  const neu={name:wertVon('cN'),datum:$('#cD').value,gewicht:g==null?1:Math.max(0,g),art,max,skala:$('#cS').value,sperre:$('#cP').value};
+  const ziel=$('#cK').value;
+  const aend=Object.keys(neu).some(x=>String(neu[x]??'')!==String(sp[x]??''))||ziel!==p.id;
+  if(!aend)return;
+  aendern(()=>{Object.assign(sp,neu);sp.geaendert=jetzt();
+    if(ziel!==p.id){const z=finde(ziel);if(z){p.kinder=p.kinder.filter(c=>c.id!==sp.id);z.node.kinder.push(sp);z.node.offen=true}}})}
+
+/* Notenspiegel */
+function spiegelHTML(node){
+  const k=K(),cache=new Map(),c=[0,0,0,0,0,0,0];let n=0,sum=0;
+  for(const s of k.schueler){const v=wert(node,s.id,cache);if(v==null)continue;c[vorschlag(v)]++;n++;sum+=v}
+  if(!n)return'<p style="color:#777">Noch keine Noten.</p>';
+  const max=Math.max(...c.slice(1)),W=360,H=150,bw=44,gap=14,F=['','#5aa469','#8cc084','#c9d86f','#f2c94c','#ef8a5a','#d9534f'];
+  let svg=`<svg viewBox="0 0 ${W} ${H+34}" width="100%" style="max-width:420px">`;
+  for(let g=1;g<=6;g++){const h=max?c[g]/max*H:0,x=10+(g-1)*(bw+gap),y=H-h+14;
+    svg+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${F[g]}"/><text x="${x+bw/2}" y="${y-3}" text-anchor="middle" font-size="12">${c[g]}</text><text x="${x+bw/2}" y="${H+30}" text-anchor="middle" font-size="13" font-weight="600">${g}</text>`}
+  svg+='</svg>';
+  const schlecht=(c[5]+c[6])/n;
+  return svg+`<p>Schnitt ${fmt(sum/n)} · ${n} Noten</p>`+(schlecht>1/3?`<p class="warnung">Anteil 5 und 6: ${pct(schlecht)}, also über einem Drittel.</p>`:'')}
+function spiegelDialog(id){const f=finde(id);if(!f)return;dialog('Notenspiegel: '+(f.tiefe===0?'Gesamtjahr':f.node.name),spiegelHTML(f.node))}
+
+/* Kommentar */
+function kommentarDialog(cid,sid){
+  const k=K(),f=finde(cid);if(!f)return;const sp=f.node,s=k.schueler.find(x=>x.id===sid);if(!s)return;
+  dialog(`Kommentar: ${s.name}, ${sp.name}`,`<p>Eintrag: <b>${esc((sp.werte||{})[sid]||'–')}</b></p><textarea id="kT" rows="4">${esc((sp.kom||{})[sid]||'')}</textarea>`,
+   [{t:'Abbrechen'},{t:'Speichern',cls:'haupt',f:()=>{const t=$('#kT').value.trim();if(t===((sp.kom||{})[sid]||''))return;
+     aendern(()=>{sp.kom=sp.kom||{};if(t)sp.kom[sid]=t;else delete sp.kom[sid]})}}])}
+
+/* Schülerübersicht */
+function uebersicht(sid){
+  const k=K(),i=k.schueler.findIndex(x=>x.id===sid);if(i<0)return;const s=k.schueler[i],cache=new Map();
+  let rows='';
+  for(const x of alle(k.baum)){const n=x.node;if(x.tiefe===0)continue;const ein='ein'+Math.min(3,x.tiefe-1);
+    if(n.typ==='kat'){const v=wert(n,sid,cache);rows+=`<tr class="k"><td class="${ein}">${esc(n.name)}</td><td></td><td>${fmt(v)}</td><td>${v==null?'':vorschlag(v)}</td><td></td></tr>`}
+    else{const r=zellWert(n,sid),raw=(n.werte||{})[sid]??'';
+      rows+=`<tr><td class="${ein}">${esc(n.name)}${zahl(n.gewicht)!==1?` <small>×${esc(n.gewicht)}</small>`:''}</td><td>${datumDE(n.datum)}</td><td>${esc(raw)}${n.art==='punkte'&&raw!==''?' P.':''}</td><td>${r.st===1?noteText(r.w):r.st===-1?'<span style="color:#b00">?</span>':''}</td><td><input class="ovK frei" data-c="${n.id}" value="${esc((n.kom||{})[sid]||'')}" placeholder="Kommentar"></td></tr>`}}
+  const jw=wert(k.baum,sid,cache);
+  const zn=zeugnisKnoten(k).map(n=>`${esc(n===k.baum?'Jahr':n.name)}: <b>${esc(((k.zeugnis||{})[n.id]||{})[sid]||'–')}</b>`).join(' · ');
+  const html=`<p>Jahresschnitt <b>${fmt(jw)}</b>, Vorschlag <b>${jw==null?'–':vorschlag(jw)}</b>. Zeugnisnoten: ${zn}</p>
+   ${verlaufSVG(k,sid)}
+   <table class="liste uebersicht"><thead><tr><th>Spalte</th><th>Datum</th><th>Eintrag</th><th>Note</th><th>Kommentar</th></tr></thead><tbody>${rows}</tbody></table>
+   ${(k.bem||{})[sid]?`<p><b>Bemerkung:</b> ${esc(k.bem[sid])}</p>`:''}`;
+  dialog(`${s.name}${s.merk?' · '+merkName(k):''} (${i+1}/${k.schueler.length})`,html,[
+    {t:'◀ Vorherige',cls:'links',bleiben:true,f:()=>{komSpeichern(sid);uebersicht(k.schueler[(i-1+k.schueler.length)%k.schueler.length].id)}},
+    {t:'Nächste ▶',bleiben:true,f:()=>{komSpeichern(sid);uebersicht(k.schueler[(i+1)%k.schueler.length].id)}},
+    {t:'Schließen',cls:'haupt',f:()=>komSpeichern(sid)}],true)}
+function komSpeichern(sid){
+  const k=K(),aend=[];
+  for(const inp of $$('.ovK')){const sp=finde(inp.dataset.c)?.node;if(!sp)continue;const t=inp.value.trim();if(t!==((sp.kom||{})[sid]||''))aend.push([sp,t])}
+  if(aend.length)aendern(()=>{for(const[sp,t]of aend){sp.kom=sp.kom||{};if(t)sp.kom[sid]=t;else delete sp.kom[sid]}})}
+function verlaufSVG(k,sid){
+  const pkt=[];for(const x of alle(k.baum)){if(x.node.typ!=='spalte'||!x.node.datum||!(zahl(x.node.gewicht)>0))continue;const r=zellWert(x.node,sid);if(r.w!=null)pkt.push({d:x.node.datum,w:r.w,n:x.node.name})}
+  if(pkt.length<2)return'';pkt.sort((a,b)=>a.d.localeCompare(b.d));
+  const W=760,H=170,L=34,R=12,T=10,B=26,xs=i=>L+(W-L-R)*(pkt.length===1?.5:i/(pkt.length-1)),ys=w=>T+(H-T-B)*(Math.min(6,Math.max(.7,w))-1)/5;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="margin:6px 0 10px">`;
+  for(let g=1;g<=6;g++)s+=`<line x1="${L}" x2="${W-R}" y1="${ys(g)}" y2="${ys(g)}" stroke="#e6ebe8"/><text x="${L-8}" y="${ys(g)+4}" font-size="11" text-anchor="end" fill="#777">${g}</text>`;
+  s+=`<polyline fill="none" stroke="#0F6B3A" stroke-width="2" points="${pkt.map((p,i)=>xs(i)+','+ys(p.w)).join(' ')}"/>`;
+  pkt.forEach((p,i)=>{s+=`<circle cx="${xs(i)}" cy="${ys(p.w)}" r="4.5" fill="#fff" stroke="#0F6B3A" stroke-width="2"><title>${esc(p.n)} (${datumDE(p.d)}): ${noteText(p.w)}</title></circle>`;
+    if(pkt.length<=14||i%Math.ceil(pkt.length/14)===0)s+=`<text x="${xs(i)}" y="${H-8}" font-size="10" text-anchor="middle" fill="#777">${datumKurz(p.d)}</text>`});
+  return s+'</svg>'}
+
+/* Einstellungen und Notenschlüssel */
+function einstDialog(){
+  const e=S.einst;
+  const skHTML=s=>`<div class="skala" data-id="${s.id}"><div class="reihe"><input class="skN" value="${esc(s.name)}" style="flex:1;font:inherit;padding:5px;border:1px solid #c5cec9;border-radius:5px">
+    <label><input type="checkbox" class="skT" ${s.tendenz?'checked':''}> mit Tendenz (+/−)</label><button class="skX gefahr">entfernen</button></div>
+    <div class="grenzen">${[1,2,3,4,5].map(g=>`<span>Note ${g} ab</span><input class="skG" inputmode="decimal" value="${s.grenzen[g-1]}"><span>%</span>`).join('')}<span>darunter 6</span></div></div>`;
+  const html=`<h3>Notenwerte</h3><div class="feld">
+    <label>Plus zählt</label><input id="eP" inputmode="decimal" value="${e.plus}" title="2+ = 2 minus diesen Wert">
+    <label>Minus zählt</label><input id="eM" inputmode="decimal" value="${e.minus}" title="2- = 2 plus diesen Wert">
+    <label>Rundungsgrenze</label><input id="eR" inputmode="decimal" value="${e.grenze}"></div>
+    <p class="hinweis">Beispiel mit den aktuellen Werten: 2+ = ${fmt(2-e.plus)}, 2- = ${fmt(2+e.minus)}, 2-3 = 2,50. Rundungsgrenze 0,5: ab x,50 gibt es im Vorschlag die schlechtere Note.</p>
+    <h3>Notenschlüssel für Punkte</h3><div id="skListe">${S.skalen.map(skHTML).join('')}</div>
+    <button id="skNeu">+ Notenschlüssel</button>
+    <p class="hinweis">Die Prozentgrenzen gelten jeweils „ab einschließlich“. Mit Tendenz wird jeder Notenbereich gedrittelt: oberes Drittel +, unteres Drittel −.</p>
+    <h3>Daten</h3><p style="font-size:13px">Version ${VERSION}. Daten im Browser zuletzt geändert: ${zeitDE(S.geaendert)||'–'}.</p>
+    <button id="eLoesch" class="gefahr">Alle Daten in diesem Browser löschen</button>`;
+  dialog('Einstellungen',html,[{t:'Abbrechen'},{t:'Übernehmen',cls:'haupt',f:()=>{
+    const p=zahl(wertVon('eP')),m=zahl(wertVon('eM')),g=zahl(wertVon('eR'));
+    if([p,m].some(x=>x==null||x<0||x>=0.5)||g==null||g<=0||g>=1){meldung('Plus/Minus zwischen 0 und 0,5, Rundungsgrenze zwischen 0 und 1.',5000);return false}
+    const sk=[];for(const d of $$('#skListe .skala')){const gr=$$('.skG',d).map(i=>zahl(i.value));
+      if(gr.some(x=>x==null||x<0||x>100)||gr.some((x,i)=>i&&x>gr[i-1])){meldung(`Notenschlüssel „${$('.skN',d).value}“: Grenzen müssen von Note 1 bis 5 fallen und zwischen 0 und 100 liegen.`,6000);return false}
+      sk.push({id:d.dataset.id,name:$('.skN',d).value.trim()||'Notenschlüssel',tendenz:$('.skT',d).checked,grenzen:gr})}
+    if(!sk.length){meldung('Mindestens ein Notenschlüssel muss bleiben.');return false}
+    aendern(()=>{S.einst={plus:p,minus:m,grenze:g};S.skalen=sk;
+      for(const kk of S.kurse)for(const x of alle(kk.baum))if(x.node.typ==='spalte'&&!sk.some(s=>s.id===x.node.skala))x.node.skala=sk[0].id})}}],true);
+  $('#skNeu').onclick=()=>$('#skListe').insertAdjacentHTML('beforeend',skHTML({...stdSkala(),name:'Neuer Notenschlüssel'}));
+  $('#skListe').addEventListener('click',ev=>{if(ev.target.classList.contains('skX'))ev.target.closest('.skala').remove()});
+  $('#eLoesch').onclick=()=>{if(!confirm('Wirklich ALLE Kurse und Noten in diesem Browser löschen?'))return;if(!confirm('Letzte Rückfrage: Hast du eine Sicherungsdatei? Alles löschen?'))return;
+    aendern(()=>{const u=S.ungesichert;S=leer();S.ungesichert=u});schliessen();meldung('Alle Daten gelöscht')}}
+
+/* ------------------------------------------------------------------ Dateien */
+function crc32(u8){let t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}
+  let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=t[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipBauen(files,typ){
+  const enc=new TextEncoder(),teile=[],zentral=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    teile.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    zentral.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length}
+  const cs=zentral.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...teile,...zentral,new Uint8Array(e.buffer)],{type:typ})}
+async function zipOeffnen(buf){
+  const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('Die Datei ist keine gültige .xlsx-Datei.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={},dec=new TextDecoder();
+  for(let i=0;i<n;i++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    files[dec.decode(new Uint8Array(buf,p+46,nl))]={m,cs,off};p+=46+nl+xl+cl}
+  return async name=>{const f=files[name];if(!f)return null;const ln=dv.getUint16(f.off+26,true),lx=dv.getUint16(f.off+28,true),d=new Uint8Array(buf,f.off+30+ln+lx,f.cs);
+    if(f.m===0)return dec.decode(d);
+    if(typeof DecompressionStream==='undefined')throw new Error('Dieser Browser kann .xlsx nicht entpacken. Bitte die Namensliste als CSV speichern.');
+    return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}
+async function xlsxZeilen(buf){
+  const z=await zipOeffnen(buf),xml=s=>new DOMParser().parseFromString(s,'application/xml'),tags=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  let ss=[];const sst=await z('xl/sharedStrings.xml');if(sst)ss=tags(xml(sst),'si').map(si=>tags(si,'t').map(t=>t.textContent).join(''));
+  let pfad='xl/worksheets/sheet1.xml';
+  try{const wb=xml(await z('xl/workbook.xml')),sh=tags(wb,'sheet')[0];
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rel=tags(xml(await z('xl/_rels/workbook.xml.rels')),'Relationship').find(x=>x.getAttribute('Id')===rid);
+    if(rel){const t=rel.getAttribute('Target');pfad=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}catch(e){}
+  const sx=await z(pfad);if(!sx)throw new Error('Tabellenblatt in der .xlsx-Datei nicht gefunden.');
+  const rows=[];
+  for(const r of tags(xml(sx),'row')){const ri=(+r.getAttribute('r')||rows.length+1)-1,row=[];
+    for(const c of tags(r,'c')){const ref=c.getAttribute('r');let ci=row.length;
+      if(ref){const L=ref.match(/^[A-Z]+/)[0];ci=[...L].reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0)-1}
+      const t=c.getAttribute('t'),v=tags(c,'v')[0];let val=null;
+      if(t==='s')val=v?ss[+v.textContent]:null;else if(t==='inlineStr')val=tags(c,'t').map(x=>x.textContent).join('');
+      else if(v)val=(t==='str'||t==='e'||isNaN(+v.textContent))?v.textContent:+v.textContent;
+      row[ci]=val}
+    rows[ri]=row}
+  return Array.from(rows,r=>Array.from(r||[],v=>v??null))}
+function csvZeilen(buf){
+  let t=new TextDecoder('utf-8').decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(buf);t=t.replace(/^﻿/,'');
+  const zz=ch=>t.split(ch).length-1,sc=zz(';'),cc=zz(','),tc=zz('\t');let d=sc>=cc?';':',';if(tc>Math.max(sc,cc))d='\t';
+  return t.split(/\r?\n/).map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];
+    if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===d){out.push(cur.trim()||null);cur=''}else cur+=ch}
+    out.push(cur.trim()||null);return out})}
+const NAMEN_KOPF=new Set(['schülername','schuelername','name','schüler','schueler','schüler/in','schülerin/schüler','name, vorname','nachname, vorname','vor- und nachname','schüler*in','schülerinnen und schüler']);
+async function namenLesen(file){
+  const n=file.name.toLowerCase(),buf=await file.arrayBuffer();
+  if(n.endsWith('.xls'))throw new Error('Alte .xls-Dateien kann ich nicht lesen. Bitte in Excel als .xlsx speichern.');
+  return namenAus(n.endsWith('.xlsx')?await xlsxZeilen(buf):csvZeilen(buf))}
+function namenAus(rows){
+  const norm=v=>v==null?'':String(v).trim().toLowerCase();
+  for(let i=0;i<Math.min(20,rows.length);i++){
+    const k=(rows[i]||[]).map(norm),fi=a=>{const j=k.findIndex(v=>a.includes(v));return j<0?null:j};
+    const nach=fi(['nachname','familienname']),vor=fi(['vorname','rufname']),vj=k.findIndex(v=>NAMEN_KOPF.has(v)),voll=vj<0?null:vj,kl=fi(['klasse','kl.','kl','klasse/kurs','lerngruppe']);
+    if(nach!=null||voll!=null){const out=[];
+      for(const r2 of rows.slice(i+1)){const g=j=>j!=null&&r2&&r2[j]!=null?String(r2[j]).trim():'';
+        const n=nach!=null?(g(nach)?g(nach)+(g(vor)?', '+g(vor):''):''):g(voll);
+        if(n&&!/^[\d.,\s]*$/.test(n))out.push({name:n,klasse:g(kl)})}
+      return out}}
+  let best=0,mx=-1;const breite=rows.reduce((m,r)=>Math.max(m,(r||[]).length),0);
+  for(let j=0;j<breite;j++){const z=rows.filter(r=>r&&typeof r[j]==='string'&&r[j].trim().length>1).length;if(z>mx){best=j;mx=z}}
+  const out=[];for(const r of rows){const v=r&&r[best];if(typeof v==='string'&&v.trim().length>1&&!/^[\d.,\s]*$/.test(v)){let n=v.trim();const w=r[best+1];
+    if(typeof w==='string'&&w.trim().length>1&&!n.includes(','))n=`${n}, ${w.trim()}`;out.push({name:n,klasse:''})}}
+  return out}
+
+/* Datei speichern: PC mit Ordnerwahl, iPad über Teilen ("In Dateien sichern"), sonst Download */
+async function dateiAusgeben(blob,name,beschr,mime,ext){
+  if(window.showSaveFilePicker){
+    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:beschr,accept:{[mime]:[ext]}}]});
+      const w=await h.createWritable();await w.write(blob);await w.close();return true}
+    catch(e){if(e.name==='AbortError')return false}}
+  const file=new File([blob],name,{type:mime});
+  if(istTouch&&navigator.canShare&&navigator.canShare({files:[file]})){
+    return await new Promise(res=>{
+      dialog('Datei bereit',`<p><b>${esc(name)}</b> ist fertig.</p><p>Tippe auf „Teilen“ und dann auf <b>„In Dateien sichern“</b>. Dort wählst du den Ordner, z. B. deinen Schul-Cloud-Ordner.</p>`,
+       [{t:'Abbrechen',f:()=>res(false)},{t:'Teilen …',cls:'haupt',f:async()=>{try{await navigator.share({files:[file]});res(true)}catch(e){res(false);if(e.name!=='AbortError')herunterladen(blob,name)}}}])})}
+  herunterladen(blob,name);return true}
+function herunterladen(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function dateiWaehlen(accept){return new Promise(res=>{const i=$('#dateiIn');i.value='';i.accept=accept;i.onchange=()=>res(i.files[0]||null);i.click()})}
+
+/* Verschlüsselung (AES-GCM, Schlüssel aus Passwort per PBKDF2) */
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function schluessel(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function verschluesseln(text,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await schluessel(pw,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(text)));
+  return{format:'notenbuch-sicherung',verschluesselt:true,verfahren:'AES-GCM-256/PBKDF2-SHA256-300000',salt:b64(salt),iv:b64(iv),daten:b64(ct)}}
+async function entschluesseln(o,pw){const k=await schluessel(pw,unb64(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},k,unb64(o.daten)))}
+
+function sicherungDialog(){
+  if(!S.kurse.length){meldung('Es gibt noch nichts zu sichern.');return}
+  const ok=!!(window.crypto&&crypto.subtle);
+  const html=`<p>Die Sicherungsdatei enthält alle Kurse, Noten und Einstellungen. Mit ihr überträgst du die Daten auf ein anderes Gerät.</p>
+   ${ok?`<div class="feld"><label>Passwort</label><input id="pw1" type="password" autocomplete="new-password"><label>Wiederholen</label><input id="pw2" type="password" autocomplete="new-password"></div>
+   <p class="hinweis">Mit Passwort ist die Datei verschlüsselt (AES-256) und kann ohne Passwort nicht gelesen werden. Dann darf sie in einen Cloud-Ordner. <b>Ohne Passwort kommst du selbst nicht mehr an die Daten</b>, also gut merken. Ohne Passwort wird die Datei unverschlüsselt gespeichert.</p>`
+   :'<p class="warnung">Verschlüsseln geht in diesem Browser nur über https oder als lokale Datei. Die Sicherung wird unverschlüsselt gespeichert.</p>'}`;
+  dialog('Sicherung speichern',html,[{t:'Abbrechen'},{t:'Speichern',cls:'haupt',f:async()=>{
+    const pw=ok?$('#pw1').value:'';
+    if(ok&&pw!==$('#pw2').value){meldung('Die beiden Passwörter sind nicht gleich.');return false}
+    if(ok&&pw&&pw.length<8){meldung('Bitte ein Passwort mit mindestens 8 Zeichen.');return false}
+    if(ok&&!pw&&!confirm('Ohne Passwort speichern? Die Datei ist dann nicht verschlüsselt und darf nicht in einen Cloud-Ordner.'))return false;
+    const kopie={...S,ungesichert:0,gespeichertAm:jetzt()};
+    const inhalt=pw?await verschluesseln(JSON.stringify(kopie),pw):kopie;
+    const d=new Date(),name=`Notenbuch_Sicherung_${heute()}_${pad(d.getHours())}-${pad(d.getMinutes())}.json`;
+    schliessen();
+    const erfolg=await dateiAusgeben(new Blob([JSON.stringify(inhalt)],{type:'application/json'}),name,'Notenbuch-Sicherung','application/json','.json');
+    if(erfolg){S.ungesichert=0;S.letzteSicherung=jetzt();speichernLokal();render();meldung('Sicherung gespeichert'+(pw?' (verschlüsselt)':''))}}}])}
+async function sicherungLaden(){
+  const f=await dateiWaehlen('.json,application/json');if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch(e){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return}
+  if(o&&o.verschluesselt){
+    if(!(window.crypto&&crypto.subtle)){meldung('Entschlüsseln geht in diesem Browser nicht.',5000);return}
+    for(;;){const pw=await frageText('Passwort','Die Sicherung ist verschlüsselt. Bitte das Passwort eingeben.');if(pw==null)return;
+      try{o=JSON.parse(await entschluesseln(o,pw));break}catch(e){meldung('Passwort falsch.',3000)}}}
+  if(!o||o.format!=='notenbuch'||!Array.isArray(o.kurse)){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return}
+  const warn=S.kurse.length&&S.ungesichert>0?`<p class="warnung">Auf diesem Gerät gibt es ${S.ungesichert} Änderungen, die noch in keiner Sicherungsdatei stehen. Sie gehen beim Laden verloren.</p>`:'';
+  dialog('Sicherung laden',`<p>Sicherung vom <b>${zeitDE(o.gespeichertAm)||'?'}</b> mit ${o.kurse.length} Kurs(en): ${o.kurse.map(k=>esc(kursName(k))).join(', ')}.</p>
+   <p>Daten auf diesem Gerät, zuletzt geändert: <b>${zeitDE(S.geaendert)||'–'}</b>.</p>${warn}<p>Beim Laden werden die Daten auf diesem Gerät durch die Sicherung <b>ersetzt</b>.</p>`,
+   [{t:'Abbrechen'},{t:'Ersetzen und laden',cls:'haupt',f:()=>{
+     undoSt.push(JSON.stringify(S));redoSt=[];
+     S={...leer(),...o,ungesichert:0,letzteSicherung:o.gespeichertAm||jetzt()};delete S.gespeichertAm;
+     if(!S.kurse.some(k=>k.id===S.aktiv))S.aktiv=S.kurse[0]?.id||null;
+     speichernLokal();meldung('Sicherung geladen')}}])}
+
+/* Excel-Notenliste */
+function spaltenBuchstabe(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function blattXML(zeilen,breiten,fix){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
+  x+=`<sheetViews><sheetView workbookViewId="0"${fix?'':''}>${fix?`<pane xSplit="${fix[0]}" ySplit="${fix[1]}" topLeftCell="${spaltenBuchstabe(fix[0])}${fix[1]+1}" activePane="bottomRight" state="frozen"/>`:''}</sheetView></sheetViews>`;
+  x+='<cols>'+breiten.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+  zeilen.forEach((z,ri)=>{x+=`<row r="${ri+1}">`;z.forEach((c,ci)=>{if(c==null)return;const o=typeof c==='object'?c:{v:c},ref=spaltenBuchstabe(ci)+(ri+1),s=o.s?` s="${o.s}"`:'';
+    if(o.v==null||o.v==='')x+=`<c r="${ref}"${s}/>`;
+    else if(typeof o.v==='number')x+=`<c r="${ref}"${s}><v>${o.v}</v></c>`;
+    else x+=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(o.v)}</t></is></c>`});x+='</row>'});
+  return x+'</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>'}
+const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts>
+<fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF0F6B3A"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF0F6B3A"/><name val="Arial"/></font></fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F6B3A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F1D3"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB0B0B0"/></left><right style="thin"><color rgb="FFB0B0B0"/></right><top style="thin"><color rgb="FFB0B0B0"/></top><bottom style="thin"><color rgb="FFB0B0B0"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
+</cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+function listenDaten(k){
+  const cache=new Map(),zk=zeugnisKnoten(k),blatt=[...alle(k.baum)].filter(x=>x.node.typ==='spalte');
+  const zn=(n,s)=>{const z=((k.zeugnis||{})[n.id]||{})[s.id]??'';const ln=liesNote(z);return z===''?'':(ln.st===1&&Number.isInteger(ln.w)?ln.w:z)};
+  return{zk,blatt,zeilen:k.schueler.map((s,i)=>({s,i,erg:zk.map(n=>{const v=wert(n,s.id,cache);return{oe:v==null?null:r2(v),vor:vorschlag(v),zeug:zn(n,s)}}),
+    einzel:blatt.map(x=>{const raw=(x.node.werte||{})[s.id]??'';if(raw==='')return'';if(x.node.art==='punkte'){const r=zellWert(x.node,s.id);return `${raw} P.`+(r.st===1?` (${noteText(r.w)})`:'')}const n=zahl(raw);return /^\d+([.,]\d+)?$/.test(raw.trim())&&n!=null?n:raw})}))}}
+async function excelExport(){
+  const k=K();if(!k)return;const L=listenDaten(k),zname=n=>n===k.baum?'Jahr':n.name;
+  const titel=[{v:`Notenliste ${k.klasse} · ${k.fach}`,s:1}],info=[`Schuljahr ${k.schuljahr||''}${k.lehrkraft?' · Lehrkraft: '+k.lehrkraft:''} · Stand ${datumDE(heute())}`];
+  const kopf=['Nr','Name','Klasse',merkName(k)];for(const n of L.zk)kopf.push(`${zname(n)} Ø`,`${zname(n)} Vorschlag`,`${zname(n)} Zeugnisnote`);kopf.push('Bemerkung');
+  const z1=[titel,info,[],kopf.map(v=>({v,s:2}))];
+  for(const r of L.zeilen){const z=[{v:r.i+1,s:7},{v:r.s.name,s:3},{v:r.s.klasse||k.klasse,s:7},{v:r.s.merk?'x':'',s:7}];
+    for(const e of r.erg)z.push({v:e.oe,s:4},{v:e.vor,s:5},{v:e.zeug,s:6});z.push({v:(k.bem||{})[r.s.id]||'',s:3});z1.push(z)}
+  z1.push([],[{v:'Ø und Vorschlag rechnet die App. Die Zeugnisnoten sind nur die selbst eingetragenen.'}]);
+  const kopf2=['Nr','Name'],pfade=['',''],sub=['',''];
+  for(const x of L.blatt){kopf2.push(x.node.name);pfade.push(x.eltern.slice(1).map(e=>e.name).join(' › '));
+    sub.push([datumDE(x.node.datum),`Gewicht ${String(x.node.gewicht).replace('.',',')}`,x.node.art==='punkte'?`${x.node.max} P.`:''].filter(Boolean).join(' · '))}
+  const z2=[[{v:`Einzelnoten ${k.klasse} · ${k.fach}`,s:1}],[],pfade.map(v=>({v,s:2})),kopf2.map(v=>({v,s:2})),sub.map(v=>({v,s:7}))];
+  for(const r of L.zeilen)z2.push([{v:r.i+1,s:7},{v:r.s.name,s:3},...r.einzel.map(v=>({v,s:7}))]);
+  const ns='http://schemas.openxmlformats.org/';
+  const files=[
+   {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+   {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+   {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets><sheet name="Notenliste" sheetId="1" r:id="rId1"/><sheet name="Einzelnoten" sheetId="2" r:id="rId2"/></sheets></workbook>`},
+   {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+   {name:'xl/styles.xml',data:STYLES},
+   {name:'xl/worksheets/sheet1.xml',data:blattXML(z1,[5,28,8,10,...L.zk.flatMap(()=>[9,11,11]),36],[2,4])},
+   {name:'xl/worksheets/sheet2.xml',data:blattXML(z2,[5,28,...L.blatt.map(()=>13)],[2,5])}];
+  const name=`Notenliste_${k.klasse}_${k.fach}_${heute()}.xlsx`.replace(/[\\/:*?"<>|\s]+/g,'_');
+  const ok=await dateiAusgeben(zipBauen(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),name,'Excel-Datei','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.xlsx');
+  if(ok)meldung('Notenliste erstellt')}
+
+/* Drucken */
+function drucken(){
+  const k=K();if(!k)return;const L=listenDaten(k),zname=n=>n===k.baum?'Jahr':n.name;
+  const kopf=`<div class="kopf">${LOGO?`<img src="${LOGO}">`:''}<div><h1>Notenliste ${esc(k.klasse)} · ${esc(k.fach)}</h1><div>Schuljahr ${esc(k.schuljahr||'')}${k.lehrkraft?' · Lehrkraft: '+esc(k.lehrkraft):''} · Stand ${datumDE(heute())}</div></div></div>`;
+  let h=`<div class="seite">${kopf}<table><thead><tr><th rowspan="2">Nr</th><th rowspan="2" class="l">Name</th><th rowspan="2">${esc(merkName(k))}</th>${L.zk.map(n=>`<th colspan="3">${esc(zname(n))}</th>`).join('')}<th rowspan="2" class="l">Bemerkung</th></tr><tr>${L.zk.map(()=>'<th>Ø</th><th>Vorschl.</th><th>Zeugnis</th>').join('')}</tr></thead><tbody>`;
+  for(const r of L.zeilen)h+=`<tr><td>${r.i+1}</td><td class="l">${esc(r.s.name)}</td><td>${r.s.merk?'x':''}</td>${r.erg.map(e=>`<td>${fmt(e.oe)}</td><td>${e.vor??''}</td><td class="z">${esc(e.zeug)}</td>`).join('')}<td class="l">${esc((k.bem||{})[r.s.id]||'')}</td></tr>`;
+  h+='</tbody></table></div>';
+  if(L.blatt.length){h+=`<div class="seite">${kopf.replace('Notenliste','Einzelnoten')}<table><thead><tr><th>Nr</th><th class="l">Name</th>${L.blatt.map(x=>`<th>${esc(x.node.name)}<br><small>${datumKurz(x.node.datum)}${zahl(x.node.gewicht)!==1?' ×'+esc(x.node.gewicht):''}</small></th>`).join('')}</tr></thead><tbody>`;
+    for(const r of L.zeilen)h+=`<tr><td>${r.i+1}</td><td class="l">${esc(r.s.name)}</td>${r.einzel.map(v=>`<td>${esc(typeof v==='number'?String(v).replace('.',','):v)}</td>`).join('')}</tr>`;
+    h+='</tbody></table></div>'}
+  $('#druck').innerHTML=h;setTimeout(()=>window.print(),50)}
+
+/* Beispielkurs */
+function beispiel(){
+  const namen=['Becker, Lina','Demir, Emre','Fischer, Paul','Hoffmann, Mia','Krüger, Jonas','Nowak, Sara','Schmidt, Leon','Yilmaz, Elif','Wagner, Noah','Zimmermann, Ella'];
+  aendern(()=>{const k={id:uid(),klasse:'7b',fach:'Mathematik (Beispiel)',schuljahr:schuljahrHeute(),lehrkraft:'',schueler:namen.map(n=>({id:uid(),name:n,klasse:''})),baum:standardBaum(),zeugnis:{},bem:{},erstellt:jetzt()};
+    const sk=S.skalen[0].id,hj1=k.baum.kinder[0],[ka,al]=hj1.kinder,y=new Date().getFullYear()-(new Date().getMonth()<7?1:0);
+    const sp=(name,datum,art,werte,extra={})=>({id:uid(),typ:'spalte',name,datum,gewicht:1,art,max:'',skala:sk,sperre:'aus',werte:Object.fromEntries(k.schueler.map((s,i)=>[s.id,werte[i]]).filter(x=>x[1]!=='')),kom:{},erstellt:jetzt(),geaendert:jetzt(),...extra});
+    ka.kinder=[];ka.kinder.push(sp('KA 1 Brüche',`${y}-09-24`,'punkte',['36','28,5','22','39','17','31','25','12','33,5','30'],{max:'40'}),
+                  sp('KA 2 Dezimalzahlen',`${y}-11-12`,'note',['2','3+','3-','1-','4','2-','3','5','2+','2-3']));
+    al.kinder.push(sp('Mündlich Sept.',`${y}-09-30`,'note',['2','3','3','1','3-','2','3+','4','2','2-']),
+                   sp('Test Brüche',`${y}-10-08`,'note',['2-','3','4+','1','4','2','3','4-','2+','3+']),
+                   sp('Hausaufgaben',`${y}-11-28`,'note',['1','3','2','1','f','2','3','4','2','2'],{gewicht:0.5}));
+    ka.kinder[0].kom[k.schueler[7].id]='Nach Krankheit nachgeschrieben';k.schueler[4].merk=true;
+    sortiere(k);S.kurse.push(k);S.aktiv=k.id});
+  meldung('Beispielkurs angelegt')}
+
+/* Hilfe */
+function hilfe(){dialog('Hilfe',`
+<h3>Noten eintragen</h3><p>In eine Zelle tippen und die Note schreiben: 2, 2-, 3+, 2-3 oder 2,5. „f“ oder „fehlt“ zählt nicht. Mit <b>Enter</b> geht es zum nächsten Schüler, mit <b>Tab</b> zur nächsten Spalte, mit den Pfeiltasten hoch und runter. Rot heißt: Eintrag nicht erkannt.</p>
+<h3>Spalten und Kategorien</h3><p>„+“ im Kopf einer Kategorie legt eine neue Spalte an. Ein Klick auf den Spaltennamen öffnet Name, Datum, Gewicht, Punkte-Notenschlüssel und Sperre. Ein Klick auf eine Kategorie öffnet Name, Gewicht, Unterkategorien und Verschieben. Das Dreieck klappt eine Kategorie ein.</p>
+<h3>Schnitt, Vorschlag, Zeugnis</h3><p>Die App rechnet den genauen Schnitt (Ø) und macht einen Vorschlag. Die Zeugnisnote trägst du selbst in die Spalte „Zeugnis“ ein. Weicht sie vom Vorschlag ab, wird sie braun. Ein Klick auf „Ø Klasse“ unten zeigt den Notenspiegel.</p>
+<h3>Kommentare und Übersicht</h3><p>Zelle antippen, dann „Kommentar“ oben (am PC auch Rechtsklick). Ein Klick auf einen Namen zeigt alle Noten, den Verlauf und die Kommentare dieses Schülers.</p>
+<h3>Ankreuzfeld beim Namen</h3><p>Das Kästchen vor dem Namen färbt die Zeile lila. In Klasse 10 steht es für „Grundkurs besucht“, in den anderen Klassen für „SPS“. Die Bedeutung kannst du unter „Kurs“ ändern. In der Excel-Notenliste steht dann ein x.</p>
+<h3>Bereiche ausblenden</h3><p>In der Leiste „Anzeigen“ unter den Knöpfen blendest du Halbjahre, Bereiche wie Klassenarbeiten oder Allgemeine Leistung und die Ergebnisspalten ein und aus. Das ändert nur die Ansicht, gerechnet wird immer mit allen Noten. Mit dem Dreieck in einer Kategorie klappst du sie auf ihren Schnitt zusammen.</p>
+<h3>Noten verbergen</h3><p>„Noten verbergen“ graut alle Noten aus, z. B. am Beamer. Dann zeigt ein Klick auf einen Namen nur die Noten dieses Schülers, ein zweiter Klick verbirgt sie wieder.</p>
+<h3>Klassenarbeiten mit Punkten</h3><p>Neue Kurse haben je Halbjahr schon KA 1 und KA 2 (je 50 %). Beim ersten Antippen fragt die App nach der Gesamtpunktzahl. Danach trägst du die erreichten Punkte ein und die Note erscheint grün darunter. Den Notenschlüssel stellst du unter „Einstellungen“ ein.</p>
+<h3>Daten und Datenschutz</h3><p>Die Daten liegen nur im Browser dieses Geräts. Speichere regelmäßig eine <b>Sicherungsdatei mit Passwort</b>. Die verschlüsselte Datei kannst du in deinen Schul-Cloud-Ordner legen und auf dem anderen Gerät (z. B. iPad) mit „Sicherung laden“ öffnen. Laden ersetzt die Daten auf dem Gerät, deshalb immer auf dem Gerät weiterarbeiten, auf dem die neueste Sicherung entstanden ist.</p>
+<p>Auf dem iPad die App über „Teilen → Zum Home-Bildschirm“ ablegen. Dann bleiben die Daten zuverlässig gespeichert.</p>
+<p style="color:#777;font-size:12px">Version ${VERSION}. Tastatur: Strg+Z rückgängig, Strg+Y wiederholen, Strg+S Sicherung.</p>`,[{t:'Schließen',cls:'haupt'}],true)}
+
+/* ------------------------------------------------------------------ Ereignisse */
+$('#kursWahl').onchange=e=>{S.aktiv=e.target.value;fokus=null;speichernLokal();render()};
+$('#bKursNeu').onclick=()=>kursDialog(true);
+$('#bKurs').onclick=()=>kursDialog(false);
+$('#bSchueler').onclick=()=>schuelerDialog();
+$('#bUndo').onclick=rueck;$('#bRedo').onclick=wieder;
+$('#bVerbergen').onclick=()=>{zeigeSid=null;const an=document.body.classList.toggle('verborgen');$('#bVerbergen').textContent=an?'Noten zeigen':'Noten verbergen';render()};
+$('#bSichern').onclick=sicherungDialog;$('#bLaden').onclick=sicherungLaden;
+$('#bExcel').onclick=()=>excelExport().catch(e=>meldung('Fehler: '+e.message,6000));
+$('#bDruck').onclick=drucken;$('#bEinst').onclick=einstDialog;$('#bHilfe').onclick=hilfe;
+$('#bKommentar').onclick=()=>{if(!letzteZelle){meldung('Erst eine Note antippen, dann „Kommentar“.');return}kommentarDialog(letzteZelle.c,letzteZelle.s)};
+$('#dlg').addEventListener('mousedown',e=>{if(e.target.id==='dlg')$('#dlg').dataset.aussen='1';else delete $('#dlg').dataset.aussen});
+
+const main=$('#main');
+main.addEventListener('click',e=>{
+  const t=e.target,a=t.closest('[data-akt]');
+  if(a){const w=a.dataset.akt;if(w==='kursneu')kursDialog(true);else if(w==='laden')sicherungLaden();else if(w==='beispiel')beispiel();return}
+  const an=t.closest('[data-ans]');if(an){const k=K(),a=aus(k),w=an.dataset.ans,v=an.dataset.v;
+    const um=(arr,x)=>{const i=arr.indexOf(x);if(i<0)arr.push(x);else arr.splice(i,1)};
+    if(w==='hj')um(a.ids,v);else if(w==='ber')um(a.namen,v);else if(w==='erg')a.erg=!a.erg;else{a.ids=[];a.namen=[];a.erg=false}
+    speichernLokal();render();return}
+  const tog=t.closest('[data-tog]');if(tog){const f=finde(tog.dataset.tog);if(f){f.node.offen=f.node.offen===false;speichernLokal();render()}return}
+  const add=t.closest('[data-add]');if(add){neueSpalte(add.dataset.add);return}
+  const kk=t.closest('[data-kat]');if(kk){katDialog(kk.dataset.kat);return}
+  const sp=t.closest('[data-sp]');if(sp){spalteDialog(sp.dataset.sp);return}
+  const ov=t.closest('[data-ov]');if(ov){if(document.body.classList.contains('verborgen')){zeigeSid=zeigeSid===ov.dataset.ov?null:ov.dataset.ov;render()}else uebersicht(ov.dataset.ov);return}
+  const sg=t.closest('[data-spiegel]');if(sg){spiegelDialog(sg.dataset.spiegel);return}});
+main.addEventListener('change',e=>{
+  const el=e.target,k=K();if(!k)return;
+  if(el.matches('input.ni')){const sp=finde(el.dataset.c)?.node;if(!sp)return;const v=el.value.trim(),s=el.dataset.s;
+    if(String((sp.werte||{})[s]??'')===v)return;
+    aendern(()=>{sp.werte=sp.werte||{};if(v)sp.werte[s]=v;else delete sp.werte[s];sp.geaendert=jetzt()},false)}
+  else if(el.matches('input.zi')){const z=el.dataset.z,s=el.dataset.s,v=el.value.trim();
+    if(String(((k.zeugnis||{})[z]||{})[s]??'')===v)return;
+    aendern(()=>{k.zeugnis=k.zeugnis||{};k.zeugnis[z]=k.zeugnis[z]||{};if(v)k.zeugnis[z][s]=v;else delete k.zeugnis[z][s]},false)}
+  else if(el.matches('input.mk')){const s=k.schueler.find(x=>x.id===el.dataset.mk);if(!s)return;const an=el.checked;aendern(()=>{s.merk=an})}
+  else if(el.matches('input.bi')){const s=el.dataset.b,v=el.value.trim();if(((k.bem||{})[s]||'')===v)return;
+    aendern(()=>{k.bem=k.bem||{};if(v)k.bem[s]=v;else delete k.bem[s]},false)}});
+main.addEventListener('beforeinput',e=>{const el=e.target;if(!el.matches('input.ni'))return;const sp=finde(el.dataset.c)?.node;
+  if(sp&&sp.art==='punkte'&&!(zahl(sp.max)>0)){e.preventDefault();fokus=null;el.blur();meldung('Bitte zuerst die Gesamtpunktzahl der Arbeit eintragen.',3500);spalteDialog(sp.id)}});
+main.addEventListener('contextmenu',e=>{const el=e.target.closest('input.ni');if(!el)return;e.preventDefault();el.dispatchEvent(new Event('change',{bubbles:true}));kommentarDialog(el.dataset.c,el.dataset.s)});
+main.addEventListener('keydown',e=>{
+  const el=e.target;if(!el.matches('input.ni,input.zi,input.bi'))return;
+  let d=0;if(e.key==='Enter'||e.key==='ArrowDown')d=e.shiftKey&&e.key==='Enter'?-1:1;else if(e.key==='ArrowUp')d=-1;else return;
+  e.preventDefault();
+  const sel=el.matches('.ni')?`input.ni[data-c="${el.dataset.c}"]`:el.matches('.zi')?`input.zi[data-z="${el.dataset.z}"]`:'input.bi';
+  const alleI=$$(sel),i=alleI.indexOf(el);let j=i+d;while(alleI[j]&&alleI[j].disabled)j+=d;
+  if(alleI[j])alleI[j].focus();else el.blur()});
+document.addEventListener('focusin',e=>{const el=e.target;
+  if(el.matches&&el.matches('#main input.ni')){fokus=`input.ni[data-c="${el.dataset.c}"][data-s="${el.dataset.s}"]`;letzteZelle={c:el.dataset.c,s:el.dataset.s}}
+  else if(el.matches&&el.matches('#main input.zi'))fokus=`input.zi[data-z="${el.dataset.z}"][data-s="${el.dataset.s}"]`;
+  else if(el.matches&&el.matches('#main input.bi'))fokus=`input.bi[data-b="${el.dataset.b}"]`;
+  else if(!(el.closest&&el.closest('#dlg')))fokus=null});
+document.addEventListener('keydown',e=>{
+  const dlgOffen=!$('#dlg').classList.contains('hidden');
+  if(e.key==='Escape'&&dlgOffen){schliessen();return}
+  if(!(e.ctrlKey||e.metaKey))return;const key=e.key.toLowerCase();
+  if(key==='s'){e.preventDefault();if(!dlgOffen)sicherungDialog();return}
+  if(dlgOffen)return;
+  const el=document.activeElement,frei=el&&(el.tagName==='TEXTAREA'||(el.classList&&el.classList.contains('frei')));
+  if(frei)return;
+  if(key==='z'&&!e.shiftKey){e.preventDefault();if(el&&el.matches&&el.matches('input.ni,input.zi'))el.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(rueck,0)}
+  else if(key==='y'||(key==='z'&&e.shiftKey)){e.preventDefault();wieder()}});
+window.addEventListener('storage',e=>{if(e.key===KEY){try{S=JSON.parse(e.newValue)||leer()}catch(x){}render();meldung('Daten wurden in einem anderen Fenster geändert und neu geladen.')}});
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
