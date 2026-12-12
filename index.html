@@ -166,6 +166,7 @@ table.liste td.r{text-align:right}
   <span class="trenn"></span>
   <button id="bSichern" class="haupt">Sicherung speichern</button>
   <button id="bLaden">Sicherung laden</button>
+  <button id="bImport" title="Kurse aus einer Sicherungs- oder Kursdatei zusätzlich aufnehmen, ohne vorhandene Kurse zu ersetzen">Kurs hinzufügen</button>
   <span class="trenn"></span>
   <button id="bExcel">Excel-Notenliste</button>
   <button id="bDruck">Drucken</button>
@@ -181,7 +182,7 @@ table.liste td.r{text-align:right}
 <input type="file" id="dateiIn" class="hidden">
 <script>
 'use strict';
-const VERSION='1.1 (Stand 09.12.2026)';
+const VERSION='1.4 (Stand 12.12.2026)';
 const LOGO='';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -329,7 +330,7 @@ function renderKopf(){
 function willkommenHTML(){return `<div class="willkommen"><h1>Notenbuch</h1>
 <p>Hier verwaltest du die Noten deiner Kurse. Alles bleibt auf diesem Gerät im Browser gespeichert, nichts wird hochgeladen.
 Zum Übertragen auf ein anderes Gerät (z. B. iPad) speicherst du eine <b>Sicherungsdatei</b>, auf Wunsch mit Passwort verschlüsselt, und lädst sie dort.</p>
-<div class="knoepfe"><button class="haupt" data-akt="kursneu">Ersten Kurs anlegen</button><button data-akt="laden">Sicherung laden</button><button data-akt="beispiel">Beispielkurs zum Ausprobieren</button></div>
+<div class="knoepfe"><button class="haupt" data-akt="kursneu">Ersten Kurs anlegen</button><button data-akt="laden">Sicherung laden</button><button data-akt="import">Kurs aus Datei hinzufügen</button><button data-akt="beispiel">Beispielkurs zum Ausprobieren</button></div>
 <p class="hinweis">Der Beispielkurs enthält erfundene Namen und Noten. Du kannst ihn später unter „Kurs“ wieder löschen.</p></div>`}
 
 function spaltenFolge(k){
@@ -766,14 +767,33 @@ function sicherungDialog(){
     schliessen();
     const erfolg=await dateiAusgeben(new Blob([JSON.stringify(inhalt)],{type:'application/json'}),name,'Notenbuch-Sicherung','application/json','.json');
     if(erfolg){S.ungesichert=0;S.letzteSicherung=jetzt();speichernLokal();render();meldung('Sicherung gespeichert'+(pw?' (verschlüsselt)':''))}}}])}
-async function sicherungLaden(){
-  const f=await dateiWaehlen('.json,application/json');if(!f)return;
-  let o;try{o=JSON.parse(await f.text())}catch(e){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return}
+async function sicherungLesen(){
+  const f=await dateiWaehlen('.json,application/json');if(!f)return null;
+  let o;try{o=JSON.parse(await f.text())}catch(e){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return null}
   if(o&&o.verschluesselt){
-    if(!(window.crypto&&crypto.subtle)){meldung('Entschlüsseln geht in diesem Browser nicht.',5000);return}
-    for(;;){const pw=await frageText('Passwort','Die Sicherung ist verschlüsselt. Bitte das Passwort eingeben.');if(pw==null)return;
+    if(!(window.crypto&&crypto.subtle)){meldung('Entschlüsseln geht in diesem Browser nicht.',5000);return null}
+    for(;;){const pw=await frageText('Passwort','Die Datei ist verschlüsselt. Bitte das Passwort eingeben.');if(pw==null)return null;
       try{o=JSON.parse(await entschluesseln(o,pw));break}catch(e){meldung('Passwort falsch.',3000)}}}
-  if(!o||o.format!=='notenbuch'||!Array.isArray(o.kurse)){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return}
+  if(!o||o.format!=='notenbuch'||!Array.isArray(o.kurse)){meldung('Die Datei ist keine Notenbuch-Sicherung.',5000);return null}
+  return o}
+async function kursImport(){
+  const o=await sicherungLesen();if(!o)return;
+  if(!o.kurse.length){meldung('In der Datei steht kein Kurs.',4000);return}
+  const da=new Set(S.kurse.map(kursName));
+  const liste=o.kurse.map((k,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" class="impK" data-i="${i}" style="width:auto" checked><span><b>${esc(kursName(k))}</b> · ${(k.schueler||[]).length} Schüler${da.has(kursName(k))?' <span style="color:#b45309">(gibt es hier schon, wird zusätzlich angelegt)</span>':''}</span></label>`).join('');
+  dialog('Kurs hinzufügen',`<p>Diese Kurse stehen in der Datei. Die angekreuzten werden <b>zusätzlich</b> aufgenommen. Deine vorhandenen Kurse bleiben unverändert.</p>${liste}`,
+   [{t:'Abbrechen'},{t:'Hinzufügen',cls:'haupt',f:()=>{
+     const wahl=$$('.impK').filter(x=>x.checked).map(x=>o.kurse[+x.dataset.i]);
+     if(!wahl.length){meldung('Bitte mindestens einen Kurs ankreuzen.');return false}
+     aendern(()=>{for(const q of wahl){const k=JSON.parse(JSON.stringify(q));k.id=uid();k.schueler=k.schueler||[];k.zeugnis=k.zeugnis||{};k.bem=k.bem||{};
+       for(const x of alle(k.baum)){const n=x.node;if(n.typ!=='spalte'||!n.skala)continue;
+         if(S.skalen.some(z=>z.id===n.skala))continue;
+         const sk=(o.skalen||[]).find(z=>z.id===n.skala);
+         if(sk)S.skalen.push(JSON.parse(JSON.stringify(sk)));else n.skala=(S.skalen[0]||{}).id}
+       S.kurse.push(k);S.aktiv=k.id}});
+     meldung(wahl.length===1?'Kurs hinzugefügt':`${wahl.length} Kurse hinzugefügt`)}}])}
+async function sicherungLaden(){
+  const o=await sicherungLesen();if(!o)return;
   const warn=S.kurse.length&&S.ungesichert>0?`<p class="warnung">Auf diesem Gerät gibt es ${S.ungesichert} Änderungen, die noch in keiner Sicherungsdatei stehen. Sie gehen beim Laden verloren.</p>`:'';
   dialog('Sicherung laden',`<p>Sicherung vom <b>${zeitDE(o.gespeichertAm)||'?'}</b> mit ${o.kurse.length} Kurs(en): ${o.kurse.map(k=>esc(kursName(k))).join(', ')}.</p>
    <p>Daten auf diesem Gerät, zuletzt geändert: <b>${zeitDE(S.geaendert)||'–'}</b>.</p>${warn}<p>Beim Laden werden die Daten auf diesem Gerät durch die Sicherung <b>ersetzt</b>.</p>`,
@@ -878,7 +898,7 @@ function hilfe(){dialog('Hilfe',`
 <h3>Bereiche ausblenden</h3><p>In der Leiste „Anzeigen“ unter den Knöpfen blendest du Halbjahre, Bereiche wie Klassenarbeiten oder Allgemeine Leistung und die Ergebnisspalten ein und aus. Das ändert nur die Ansicht, gerechnet wird immer mit allen Noten. Mit dem Dreieck in einer Kategorie klappst du sie auf ihren Schnitt zusammen.</p>
 <h3>Noten verbergen</h3><p>„Noten verbergen“ graut alle Noten aus, z. B. am Beamer. Dann zeigt ein Klick auf einen Namen nur die Noten dieses Schülers, ein zweiter Klick verbirgt sie wieder.</p>
 <h3>Klassenarbeiten mit Punkten</h3><p>Neue Kurse haben je Halbjahr schon KA 1 und KA 2 (je 50 %). Beim ersten Antippen fragt die App nach der Gesamtpunktzahl. Danach trägst du die erreichten Punkte ein und die Note erscheint grün darunter. Den Notenschlüssel stellst du unter „Einstellungen“ ein.</p>
-<h3>Daten und Datenschutz</h3><p>Die Daten liegen nur im Browser dieses Geräts. Speichere regelmäßig eine <b>Sicherungsdatei mit Passwort</b>. Die verschlüsselte Datei kannst du in deinen Schul-Cloud-Ordner legen und auf dem anderen Gerät (z. B. iPad) mit „Sicherung laden“ öffnen. Laden ersetzt die Daten auf dem Gerät, deshalb immer auf dem Gerät weiterarbeiten, auf dem die neueste Sicherung entstanden ist.</p>
+<h3>Daten und Datenschutz</h3><p>Die Daten liegen nur im Browser dieses Geräts. Speichere regelmäßig eine <b>Sicherungsdatei mit Passwort</b>. Die verschlüsselte Datei kannst du in deinen Schul-Cloud-Ordner legen und auf dem anderen Gerät (z. B. iPad) mit „Sicherung laden“ öffnen. Laden ersetzt die Daten auf dem Gerät, deshalb immer auf dem Gerät weiterarbeiten, auf dem die neueste Sicherung entstanden ist.</p><p>Mit „Kurs hinzufügen“ nimmst du einzelne Kurse aus einer Sicherungs- oder Kursdatei <b>zusätzlich</b> auf. Dabei wird nichts ersetzt.</p>
 <p>Auf dem iPad die App über „Teilen → Zum Home-Bildschirm“ ablegen. Dann bleiben die Daten zuverlässig gespeichert.</p>
 <p style="color:#777;font-size:12px">Version ${VERSION}. Tastatur: Strg+Z rückgängig, Strg+Y wiederholen, Strg+S Sicherung.</p>`,[{t:'Schließen',cls:'haupt'}],true)}
 
@@ -889,7 +909,7 @@ $('#bKurs').onclick=()=>kursDialog(false);
 $('#bSchueler').onclick=()=>schuelerDialog();
 $('#bUndo').onclick=rueck;$('#bRedo').onclick=wieder;
 $('#bVerbergen').onclick=()=>{zeigeSid=null;const an=document.body.classList.toggle('verborgen');$('#bVerbergen').textContent=an?'Noten zeigen':'Noten verbergen';render()};
-$('#bSichern').onclick=sicherungDialog;$('#bLaden').onclick=sicherungLaden;
+$('#bSichern').onclick=sicherungDialog;$('#bLaden').onclick=sicherungLaden;$('#bImport').onclick=kursImport;
 $('#bExcel').onclick=()=>excelExport().catch(e=>meldung('Fehler: '+e.message,6000));
 $('#bDruck').onclick=drucken;$('#bEinst').onclick=einstDialog;$('#bHilfe').onclick=hilfe;
 $('#bKommentar').onclick=()=>{if(!letzteZelle){meldung('Erst eine Note antippen, dann „Kommentar“.');return}kommentarDialog(letzteZelle.c,letzteZelle.s)};
@@ -898,7 +918,7 @@ $('#dlg').addEventListener('mousedown',e=>{if(e.target.id==='dlg')$('#dlg').data
 const main=$('#main');
 main.addEventListener('click',e=>{
   const t=e.target,a=t.closest('[data-akt]');
-  if(a){const w=a.dataset.akt;if(w==='kursneu')kursDialog(true);else if(w==='laden')sicherungLaden();else if(w==='beispiel')beispiel();return}
+  if(a){const w=a.dataset.akt;if(w==='kursneu')kursDialog(true);else if(w==='laden')sicherungLaden();else if(w==='import')kursImport();else if(w==='beispiel')beispiel();return}
   const an=t.closest('[data-ans]');if(an){const k=K(),a=aus(k),w=an.dataset.ans,v=an.dataset.v;
     const um=(arr,x)=>{const i=arr.indexOf(x);if(i<0)arr.push(x);else arr.splice(i,1)};
     if(w==='hj')um(a.ids,v);else if(w==='ber')um(a.namen,v);else if(w==='erg')a.erg=!a.erg;else{a.ids=[];a.namen=[];a.erg=false}
