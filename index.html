@@ -125,6 +125,7 @@ table.liste td.r{text-align:right}
 .skala .vorschau td,.skala .vorschau th{border:1px solid #dfe5e1;padding:3px 9px;text-align:center;font-weight:400}
 .skala .vorschau tr:first-child th{background:#f4f7f5;font-weight:600}
 .skala .vorschau td.neu{background:#e3f3e8;font-weight:700}
+#version{font-size:12.5px;opacity:.85;white-space:nowrap}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:9px 16px;border-radius:8px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 #toast.zeigen{opacity:.95}
 #druck{display:none}
@@ -158,6 +159,7 @@ table.liste td.r{text-align:right}
 <header>
   <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAEzElEQVR42u2aa2gcVRTH77n3zu7Mzmx286AJibFpaYXYKjGK1TZt/VBRKC2lPojiA4PagE2jkAiCfkmUgkJiUqo2iMWloIhtaVORYgRRa6klRYgiIdDUEsXYpnls9pWde44f8qBCaXaT2e2uzGG/7TBzf3PO+Z8z514IvLKR5bNxlufmArgALoAL4AIsy2TqlwouALKxJiKGhETkGAAwYMCuRSYZqmwQAPcbpuQSCR0AAACFyrbVnq2PV5WUEzHImCNm3/rI+Oix/r6JWNjQvLiYH1IAYCxpJw8++2ZD3a6sRXZD3a4d3U3heFQKcfNYEvr9lTeNex6OR+vuqH2//nUbbURERoiElLEfo6RSlUVlk7Hpvl/PmLrv5k5Y3ANI6PeaRMSBc54V1SKGhJbXdExGFSFkR4AWlgVckXIMIKtrv1763Er8/6rE16f1jJ10OLCIeaTGgWcWgIgA4Gpkom/orCZkasU+hXAHllT2trUPrrCKKM2byjSfBIyxEjO4e/22THhg4RGZDSEOXNe8bhK7AEsOobm20ekcWFqxl0vVDaerM2TFA/MyOv7DcL/kkhzSUQCw0d686t4SszAbMmp5ffdUVHPgDtYBJLS8vizJqC69VYUV+Z/Ejref+Z3E+SSjxBgwIiJiHObb/nySUZi/A+SjjAIgoqX7hkdHhv6+vL12SyQetQlVvsgoETFG4UR079f7By8P9v/xe0d9S0D3E6N8ktEnPmgZ/udPqfs0JteVrpFC5IeM2qg0Id842nW0/xuP9NRWVn/e+K4QAhEBINeTWKHShAz91NtxOmTpPtNjHG5oD/r8ClEsY9zktIzSvE7+919EFFycH/6tMdRuePRIInrkpf13lq9OKntheJgbHoAbS6Lg4kp4/MkPWzQhp+PRj557a2fNQ4wxTchlDp4cklFgRExwbnl9PX1fVpaUba/dMhaeEJwTYwDgEVr7sUOjU2NJZW+urr29rPT4wLecc8iZbpSIKGHPtH7R2XvhOwZQoFsvb31sKhYBAI/UXvvsvXMXByQXG9fUfPJCm+AciRYqWa50o5FE7Fp4UnBeZAXfOdGzurjyqQ2PMsY+/v74sfN9fsP0efTQi2+vLCrPxW4UiUyv8dWrB3d0Nf04dKHICj59qFUKcVvhisZQW4HPmrFnTu7rWVlcbislBGeUY92oAEDCgGH1Nnfv6Go6M/RLoRnc82lbgWGaXmMyGj7c0H5f1Tob1VzZcqiddXIqwYEjYsDw9zYf2LS2ZjIWVqhGxken49Hmh595ftNOG5Xkgjlq0tnbcT7HcHLfgUc6Gq+Erz1QercmZGd9q0IlwPkpTkoAlD5D0Oc/0dR9dXp8fcWaqVhk1j9pRTkx57ZZBfC05JlzTkRlgeKyQDExKjDMdHOUiAQIZwA48EgiCgC2UpRO5hEiMeIAlPJ2y0LXJIUIxyMOAChE02v8PDxw7uLAhtV3ZeczV3DPlfD4kbOnTN1SuMheNyx6Zo4DJOyZYjPYvnvvqpIKIpa5D/rZOL009lfn6dDg6CVD0xfdrIdUDv0BQFLZ0URMOC2CN2wHlVIe6fF5dGeOGsymlCZkoRnIxDjohu+LiFJZfRp1gIhS3Lh1IpJuUSW+JeYCuAAugAvgAizL/gWrvYelaaGHbgAAAABJRU5ErkJggg==" alt="">
   <span class="titel">Notenbuch</span>
+  <span id="version" title="Version der App"></span>
   <select id="kursWahl" title="Kurs wählen"></select>
   <span id="status"></span>
 </header>
@@ -189,7 +191,8 @@ table.liste td.r{text-align:right}
 <input type="file" id="dateiIn" class="hidden">
 <script>
 'use strict';
-const VERSION='1.5 (Stand 22.12.2026)';
+const VERSION='1.6 (Stand 22.12.2026)';
+document.getElementById('version').textContent='v'+VERSION.split(' ')[0];
 const LOGO='';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
