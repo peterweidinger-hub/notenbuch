@@ -118,6 +118,13 @@ table.liste td.r{text-align:right}
 .skala{border:1px solid #dfe5e1;border-radius:8px;padding:8px 10px;margin:8px 0}
 .skala .grenzen{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .skala .grenzen input{width:62px;font:inherit;padding:4px;border:1px solid #c5cec9;border-radius:5px}
+.skala .aendern{margin-top:8px;padding-top:8px;border-top:1px dashed #dfe5e1;font-size:13px}
+.skala .aendern select,.skala .aendern .skNeuG{font:inherit;padding:4px;border:1px solid #c5cec9;border-radius:5px}
+.skala .aendern .skNeuG{width:62px}
+.skala .vorschau table{border-collapse:collapse;margin:8px 0 2px;font-size:13px}
+.skala .vorschau td,.skala .vorschau th{border:1px solid #dfe5e1;padding:3px 9px;text-align:center;font-weight:400}
+.skala .vorschau tr:first-child th{background:#f4f7f5;font-weight:600}
+.skala .vorschau td.neu{background:#e3f3e8;font-weight:700}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#233;color:#fff;padding:9px 16px;border-radius:8px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 #toast.zeigen{opacity:.95}
 #druck{display:none}
@@ -182,7 +189,7 @@ table.liste td.r{text-align:right}
 <input type="file" id="dateiIn" class="hidden">
 <script>
 'use strict';
-const VERSION='1.4 (Stand 12.12.2026)';
+const VERSION='1.5 (Stand 22.12.2026)';
 const LOGO='';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -624,11 +631,41 @@ function verlaufSVG(k,sid){
   return s+'</svg>'}
 
 /* Einstellungen und Notenschlüssel */
+const kzahl=x=>String(x).replace('.',',');
+/* Setzt die Grenze der Note g (1-5) auf neu. Mit alle=true werden die übrigen Grenzen verteilt:
+   die besseren Noten im Bereich neu..100, die schlechteren im Bereich 0..neu, jeweils im bisherigen Verhältnis.
+   Ergebnis: {gr:[...]} oder {fehler:'...'} */
+function grenzeSetzen(alt,g,neu,alle){
+  const i=g-1,ok=a=>a.every((x,j)=>x>=0&&x<=100&&(!j||x<a[j-1]));
+  if(neu==null||neu<0||neu>100)return{fehler:'Die Grenze muss zwischen 0 und 100 % liegen.'};
+  if(!alle){
+    if(i>0&&neu>=alt[i-1])return{fehler:`Note ${g} muss unter der Grenze von Note ${g-1} (${kzahl(alt[i-1])} %) liegen. Mit „übrige Grenzen anpassen“ rücken die anderen Noten mit.`};
+    if(i<4&&neu<=alt[i+1])return{fehler:`Note ${g} muss über der Grenze von Note ${g+1} (${kzahl(alt[i+1])} %) liegen. Mit „übrige Grenzen anpassen“ rücken die anderen Noten mit.`};
+    return{gr:alt.map((x,j)=>j===i?neu:x)}}
+  if(neu<1||neu>99)return{fehler:'Zum Anpassen der übrigen Grenzen bitte einen Wert zwischen 1 und 99 % angeben.'};
+  const a=alt[i];
+  const verh=alt.map((x,j)=>j===i?neu:j<i?100-(100-x)*(100-neu)/(100-a):x*neu/a);
+  const gleich=alt.map((x,j)=>j===i?neu:j<i?neu+(100-neu)*(i-j)/(i+1):neu*(5-j)/(5-i));
+  // möglichst ganze Prozente; feiner nur, wenn sonst zwei Grenzen zusammenfielen
+  for(const v of [verh,gleich])for(const f of [1,10,100]){const gr=v.map((x,j)=>j===i?neu:Math.round(x*f)/f);if(ok(gr))return{gr}}
+  return{fehler:'Mit diesem Wert lassen sich die Grenzen nicht sinnvoll verteilen.'}}
 function einstDialog(){
   const e=S.einst;
   const skHTML=s=>`<div class="skala" data-id="${s.id}"><div class="reihe"><input class="skN" value="${esc(s.name)}" style="flex:1;font:inherit;padding:5px;border:1px solid #c5cec9;border-radius:5px">
     <label><input type="checkbox" class="skT" ${s.tendenz?'checked':''}> mit Tendenz (+/−)</label><button class="skX gefahr">entfernen</button></div>
-    <div class="grenzen">${[1,2,3,4,5].map(g=>`<span>Note ${g} ab</span><input class="skG" inputmode="decimal" value="${s.grenzen[g-1]}"><span>%</span>`).join('')}<span>darunter 6</span></div></div>`;
+    <div class="grenzen">${[1,2,3,4,5].map(g=>`<span>Note ${g} ab</span><input class="skG" inputmode="decimal" value="${kzahl(s.grenzen[g-1])}"><span>%</span>`).join('')}<span>darunter 6</span></div>
+    <div class="aendern"><div class="reihe"><span>Grenze ändern:</span><select class="skNote" aria-label="Note">${[1,2,3,4,5].map(g=>`<option value="${g}" ${g===4?'selected':''}>Note ${g}</option>`).join('')}</select><span>ab</span><input class="skNeuG" inputmode="decimal" aria-label="Neue Grenze in Prozent" placeholder="${kzahl(s.grenzen[3])}"><span>%</span>
+    <label><input type="checkbox" class="skAlle"> übrige Grenzen anpassen</label><button class="skAnw" disabled>Anwenden</button></div><div class="vorschau"></div></div></div>`;
+  const skAlt=d=>$$('.skG',d).map(i=>zahl(i.value));
+  // null = nichts eingegeben, sonst {gr} oder {fehler}
+  const skPlan=d=>{const t=$('.skNeuG',d).value.trim();if(!t)return null;const alt=skAlt(d);
+    if(alt.some(x=>x==null||x<0||x>100)||alt.some((x,i)=>i&&x>alt[i-1]))return{fehler:'Bitte zuerst die Grenzen oben prüfen: Sie müssen von Note 1 bis 5 fallen.'};
+    return grenzeSetzen(alt,+$('.skNote',d).value,zahl(t),$('.skAlle',d).checked)};
+  const skVorschau=d=>{const p=skPlan(d),alt=skAlt(d),v=$('.vorschau',d);
+    $('.skNeuG',d).placeholder=$$('.skG',d)[+$('.skNote',d).value-1].value;$('.skAnw',d).disabled=!(p&&p.gr);
+    v.innerHTML=!p?'':p.fehler?`<p class="warnung">${esc(p.fehler)}</p>`:
+      `<table><tr><th></th>${[1,2,3,4,5].map(g=>`<th>Note ${g}</th>`).join('')}</tr><tr><th>bisher ab</th>${alt.map(x=>`<td>${kzahl(x)} %</td>`).join('')}</tr><tr><th>neu ab</th>${p.gr.map((x,i)=>`<td class="${x!==alt[i]?'neu':''}">${kzahl(x)} %</td>`).join('')}</tr></table>`};
+  const skAnwenden=d=>{const p=skPlan(d);if(!p||!p.gr)return;$$('.skG',d).forEach((e,i)=>e.value=kzahl(p.gr[i]));$('.skNeuG',d).value='';skVorschau(d)};
   const html=`<h3>Notenwerte</h3><div class="feld">
     <label>Plus zählt</label><input id="eP" inputmode="decimal" value="${e.plus}" title="2+ = 2 minus diesen Wert">
     <label>Minus zählt</label><input id="eM" inputmode="decimal" value="${e.minus}" title="2- = 2 plus diesen Wert">
@@ -637,19 +674,24 @@ function einstDialog(){
     <h3>Notenschlüssel für Punkte</h3><div id="skListe">${S.skalen.map(skHTML).join('')}</div>
     <button id="skNeu">+ Notenschlüssel</button>
     <p class="hinweis">Die Prozentgrenzen gelten jeweils „ab einschließlich“. Mit Tendenz wird jeder Notenbereich gedrittelt: oberes Drittel +, unteres Drittel −.</p>
+    <p class="hinweis">Eine geänderte Grenze gilt für alle Arbeiten mit diesem Notenschlüssel, auch für schon eingetragene. Soll sie nur für eine Arbeit gelten, lege dafür einen eigenen Notenschlüssel an und wähle ihn in der Spalte aus.</p>
     <h3>Daten</h3><p style="font-size:13px">Version ${VERSION}. Daten im Browser zuletzt geändert: ${zeitDE(S.geaendert)||'–'}.</p>
     <button id="eLoesch" class="gefahr">Alle Daten in diesem Browser löschen</button>`;
   dialog('Einstellungen',html,[{t:'Abbrechen'},{t:'Übernehmen',cls:'haupt',f:()=>{
     const p=zahl(wertVon('eP')),m=zahl(wertVon('eM')),g=zahl(wertVon('eR'));
     if([p,m].some(x=>x==null||x<0||x>=0.5)||g==null||g<=0||g>=1){meldung('Plus/Minus zwischen 0 und 0,5, Rundungsgrenze zwischen 0 und 1.',5000);return false}
-    const sk=[];for(const d of $$('#skListe .skala')){const gr=$$('.skG',d).map(i=>zahl(i.value));
+    const sk=[];for(const d of $$('#skListe .skala')){
+      const plan=skPlan(d);if(plan&&plan.fehler){meldung(`Notenschlüssel „${$('.skN',d).value}“: ${plan.fehler}`,6000);return false}
+      skAnwenden(d); // angezeigte Vorschau gilt auch ohne Klick auf „Anwenden“
+      const gr=$$('.skG',d).map(i=>zahl(i.value));
       if(gr.some(x=>x==null||x<0||x>100)||gr.some((x,i)=>i&&x>gr[i-1])){meldung(`Notenschlüssel „${$('.skN',d).value}“: Grenzen müssen von Note 1 bis 5 fallen und zwischen 0 und 100 liegen.`,6000);return false}
       sk.push({id:d.dataset.id,name:$('.skN',d).value.trim()||'Notenschlüssel',tendenz:$('.skT',d).checked,grenzen:gr})}
     if(!sk.length){meldung('Mindestens ein Notenschlüssel muss bleiben.');return false}
     aendern(()=>{S.einst={plus:p,minus:m,grenze:g};S.skalen=sk;
       for(const kk of S.kurse)for(const x of alle(kk.baum))if(x.node.typ==='spalte'&&!sk.some(s=>s.id===x.node.skala))x.node.skala=sk[0].id})}}],true);
   $('#skNeu').onclick=()=>$('#skListe').insertAdjacentHTML('beforeend',skHTML({...stdSkala(),name:'Neuer Notenschlüssel'}));
-  $('#skListe').addEventListener('click',ev=>{if(ev.target.classList.contains('skX'))ev.target.closest('.skala').remove()});
+  $('#skListe').addEventListener('click',ev=>{const d=ev.target.closest('.skala');if(ev.target.classList.contains('skX'))d.remove();else if(ev.target.classList.contains('skAnw'))skAnwenden(d)});
+  $('#skListe').addEventListener('input',ev=>{const d=ev.target.closest('.skala');if(d)skVorschau(d)});
   $('#eLoesch').onclick=()=>{if(!confirm('Wirklich ALLE Kurse und Noten in diesem Browser löschen?'))return;if(!confirm('Letzte Rückfrage: Hast du eine Sicherungsdatei? Alles löschen?'))return;
     aendern(()=>{const u=S.ungesichert;S=leer();S.ungesichert=u});schliessen();meldung('Alle Daten gelöscht')}}
 
@@ -897,7 +939,7 @@ function hilfe(){dialog('Hilfe',`
 <h3>Ankreuzfeld beim Namen</h3><p>Das Kästchen vor dem Namen färbt die Zeile lila. In Klasse 10 steht es für „Grundkurs besucht“, in den anderen Klassen für „SPS“. Die Bedeutung kannst du unter „Kurs“ ändern. In der Excel-Notenliste steht dann ein x.</p>
 <h3>Bereiche ausblenden</h3><p>In der Leiste „Anzeigen“ unter den Knöpfen blendest du Halbjahre, Bereiche wie Klassenarbeiten oder Allgemeine Leistung und die Ergebnisspalten ein und aus. Das ändert nur die Ansicht, gerechnet wird immer mit allen Noten. Mit dem Dreieck in einer Kategorie klappst du sie auf ihren Schnitt zusammen.</p>
 <h3>Noten verbergen</h3><p>„Noten verbergen“ graut alle Noten aus, z. B. am Beamer. Dann zeigt ein Klick auf einen Namen nur die Noten dieses Schülers, ein zweiter Klick verbirgt sie wieder.</p>
-<h3>Klassenarbeiten mit Punkten</h3><p>Neue Kurse haben je Halbjahr schon KA 1 und KA 2 (je 50 %). Beim ersten Antippen fragt die App nach der Gesamtpunktzahl. Danach trägst du die erreichten Punkte ein und die Note erscheint grün darunter. Den Notenschlüssel stellst du unter „Einstellungen“ ein.</p>
+<h3>Klassenarbeiten mit Punkten</h3><p>Neue Kurse haben je Halbjahr schon KA 1 und KA 2 (je 50 %). Beim ersten Antippen fragt die App nach der Gesamtpunktzahl. Danach trägst du die erreichten Punkte ein und die Note erscheint grün darunter. Den Notenschlüssel stellst du unter „Einstellungen“ ein. Dort kannst du bei „Grenze ändern“ eine einzelne Note verschieben, z. B. Note 4 ab 40 %. Mit „übrige Grenzen anpassen“ rücken die anderen Noten im gleichen Verhältnis mit.</p>
 <h3>Daten und Datenschutz</h3><p>Die Daten liegen nur im Browser dieses Geräts. Speichere regelmäßig eine <b>Sicherungsdatei mit Passwort</b>. Die verschlüsselte Datei kannst du in deinen Schul-Cloud-Ordner legen und auf dem anderen Gerät (z. B. iPad) mit „Sicherung laden“ öffnen. Laden ersetzt die Daten auf dem Gerät, deshalb immer auf dem Gerät weiterarbeiten, auf dem die neueste Sicherung entstanden ist.</p><p>Mit „Kurs hinzufügen“ nimmst du einzelne Kurse aus einer Sicherungs- oder Kursdatei <b>zusätzlich</b> auf. Dabei wird nichts ersetzt.</p>
 <p>Auf dem iPad die App über „Teilen → Zum Home-Bildschirm“ ablegen. Dann bleiben die Daten zuverlässig gespeichert.</p>
 <p style="color:#777;font-size:12px">Version ${VERSION}. Tastatur: Strg+Z rückgängig, Strg+Y wiederholen, Strg+S Sicherung.</p>`,[{t:'Schließen',cls:'haupt'}],true)}
